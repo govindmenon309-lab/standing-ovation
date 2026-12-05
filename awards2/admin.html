@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Awards 2.0 — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script src="common.js"></script>
+<script>
+const app = $('#app');
+const STARTERS = ['Most likely to reply-all', 'Chai break champion', 'Best excuse for a late meeting', 'Meeting MVP', 'Calm in chaos', 'Best desk snacks', 'Always ready to help', 'Idea machine'];
+let S = { uid: null, ev: null, people: [], noms: [], gr: [], tab: 'setup', authMsg: '', draft: null, pdraft: '', replace: false, open: {} };
+const nameOf = id => (S.people.find(p => p.id === id) || {}).name || '—';
+const userLink = () => location.origin + location.pathname.replace(/admin(\.html)?$/, '') + 'index.html?e=' + S.ev.id;
+const adminLink = () => location.origin + location.pathname;
+
+/* ================= boot / auth ================= */
+async function boot() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session || session.user.is_anonymous) { drawAuth(); return; }
+  S.uid = session.user.id; await refresh(true);
+}
+function drawAuth() {
+  app.innerHTML = chrome(`<div class="hero"><div class="lbl">Admin</div><h1 class="display" style="margin-top:12px">Sign in to run your awards</h1><p class="mut">New here? Create an organiser account with any email and a password of 6+ characters.</p></div>
+    <div class="box lit"><label class="lbl">Email</label><input type="email" id="em" autocomplete="email" style="margin-top:8px">
+      <label class="lbl f">Password</label><input type="password" id="pw" autocomplete="current-password">
+      ${S.authMsg ? `<p style="color:var(--red);margin-top:12px">${esc(S.authMsg)}</p>` : ''}
+      <div class="row" style="margin-top:20px"><button class="btn solid" id="in">Sign in</button><button class="btn" id="up">Create account</button></div></div>`);
+  const go = async up => { const email = $('#em').value.trim(), password = $('#pw').value;
+    const r = up ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+    if (r.error) { S.authMsg = r.error.message; drawAuth(); return; }
+    if (!r.data.session) { S.authMsg = 'Account created — check your email to confirm, then sign in.'; drawAuth(); return; }
+    S.authMsg = ''; boot(); };
+  $('#in').onclick = () => go(false); $('#up').onclick = () => go(true);
+}
+async function refresh(first) {
+  const { data: evs } = await sb.from('a2_events').select('*').eq('host', S.uid).order('created_at', { ascending: false }).limit(1);
+  S.ev = evs && evs[0] || null;
+  if (S.ev) {
+    const id = S.ev.id;
+    const [p, n, g] = await Promise.all([sb.from('a2_people').select('id,name,aliases').eq('event_id', id).order('name'), sb.from('a2_nominations').select('*').eq('event_id', id), sb.from('a2_gratitude').select('*').eq('event_id', id).order('created_at')]);
+    S.people = p.data || []; S.noms = n.data || []; S.gr = g.data || [];
+  }
+  if (first || S.redraw) { S.redraw = false; draw(); }
+  else if (S.ev && (S.tab === 'results' || S.tab === 'gratitude')) draw(true);
+}
+setInterval(() => { if (S.uid && S.ev && ['results', 'gratitude'].includes(S.tab) && !document.activeElement.matches('input,textarea')) refresh(); }, 10000);
+
+/* ================= layout ================= */
+function draw(keepScroll) {
+  const y = scrollY;
+  if (!S.ev) { drawCreate(); return; }
+  const tabs = [['setup', 'Setup'], ['people', 'People'], ['results', 'Results'], ['gratitude', 'Gratitude'], ['deck', 'Deck']];
+  app.innerHTML = chrome(`
+    <div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="lbl">Admin · <span class="pill ${S.ev.status}">${S.ev.status}</span></div><h1 class="display" style="margin-top:10px">${esc(S.ev.name)}</h1></div></div>
+    <div class="tabs" style="margin-top:22px">${tabs.map(t => `<button data-t="${t[0]}" class="${S.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+    <div id="tab"></div>`, true, `<button class="btn sm na" id="out">Sign out</button>`);
+  $$('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; draw(); });
+  $('#out').onclick = async () => { await sb.auth.signOut(); S.uid = null; S.ev = null; drawAuth(); };
+  ({ setup: tSetup, people: tPeople, results: tResults, gratitude: tGratitude, deck: tDeck })[S.tab]($('#tab'));
+  if (keepScroll) scrollTo(0, y);
+}
+function drawCreate() {
+  app.innerHTML = chrome(`<div class="hero"><div class="lbl">Welcome</div><h1 class="display" style="margin-top:12px">Create your awards</h1><p class="mut">Name the event. You’ll add categories and people next.</p></div>
+    <div class="box lit"><label class="lbl">Event name</label><input type="text" id="nm" value="Year-End Awards ${new Date().getFullYear()}" style="margin-top:8px"><div style="margin-top:20px"><button class="btn solid" id="mk">Create event</button></div></div>`, false, `<button class="btn sm na" id="out">Sign out</button>`);
+  $('#out').onclick = async () => { await sb.auth.signOut(); S.uid = null; drawAuth(); };
+  $('#mk').onclick = async () => {
+    const name = $('#nm').value.trim(); if (!name) return toast('Give it a name', true);
+    const { error } = await sb.from('a2_events').insert({ name, categories: STARTERS.slice(0, 6).map((t, i) => ({ id: 'c' + (i + 1), title: t })) });
+    if (error) return toast(error.message, true); S.tab = 'setup'; await refresh(true);
+  };
+}
+
+/* ================= setup ================= */
+function tSetup(el) {
+  const ev = S.ev, frozen = ev.status !== 'draft';
+  if (!S.draft || S.draft.id !== ev.id) S.draft = { id: ev.id, name: ev.name, date: ev.event_date || '', cats: (ev.categories || []).map(c => ({ ...c })), gr: ev.gratitude_enabled };
+  const d = S.draft, used = new Set(d.cats.map(c => c.title.toLowerCase()));
+  el.innerHTML = `
+  <div class="box lit"><div class="lbl">Links</div>
+    <label class="f" style="margin-top:14px"><span class="lbl">User link — share with the team</span></label>
+    <div class="row"><input type="text" readonly id="ul" value="${esc(userLink())}"><button class="btn sm na" data-copy="ul">Copy</button></div>
+    <label class="f"><span class="lbl">Admin link — keep to yourself</span></label>
+    <div class="row"><input type="text" readonly id="al" value="${esc(adminLink())}"><button class="btn sm na" data-copy="al">Copy</button></div></div>
+  <div class="box"><div class="lbl">Status</div>
+    <p class="mut" style="margin:8px 0 14px">${ev.status === 'draft' ? 'Draft: users see “not open yet”. Add categories and upload people, then open submissions. Categories freeze once you open.' : ev.status === 'open' ? 'Open: users can nominate and send gratitude. Lock when you’re ready to see final results.' : 'Locked: submissions are closed. Results and deck are final. You can reopen if needed.'}</p>
+    <div class="row">${ev.status === 'draft' ? `<button class="btn solid" data-st="open">Open submissions</button>` : ev.status === 'open' ? `<button class="btn solid" data-st="locked">Lock submissions</button>` : `<button class="btn" data-st="open">Reopen</button>`}
+    ${ev.status === 'open' ? `<button class="btn na" data-st="draft">Back to draft</button>` : ''}</div></div>
+  <div class="box"><div class="lbl">Event</div>
+    <label class="f" style="margin-top:12px"><span class="lbl">Name</span></label><input type="text" id="en" value="${esc(d.name)}" maxlength="80">
+    <label class="f"><span class="lbl">Date (shown on the deck)</span></label><input type="date" id="ed" value="${esc(d.date)}">
+    <label class="f" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="eg" style="width:auto" ${d.gr ? 'checked' : ''}><span>Include the Gratitude step for users</span></label></div>
+  <div class="box"><div class="row" style="justify-content:space-between"><div class="lbl">Categories</div><span class="hint">${d.cats.length} total${frozen ? ' · locked while open' : ''}</span></div>
+    ${d.cats.map((c, i) => `<div class="row" style="margin-top:10px"><span class="amber" style="width:26px">${String(i + 1).padStart(2, '0')}</span><input type="text" data-ci="${i}" value="${esc(c.title)}" maxlength="80" ${frozen ? 'disabled' : ''}>
+      ${frozen ? '' : `<button class="btn sm na" data-up="${i}">↑</button><button class="btn sm na" data-dn="${i}">↓</button><button class="btn sm na danger" data-rm="${i}">✕</button>`}</div>`).join('')}
+    ${frozen ? '' : `<div class="row" style="margin-top:14px"><input type="text" id="nc" placeholder="Add a category…" maxlength="80"><button class="btn sm na" id="addc">Add</button></div>
+    <div class="row" style="margin-top:14px;gap:8px">${STARTERS.filter(s => !used.has(s.toLowerCase())).map(s => `<button class="chip plain" style="background:none;cursor:pointer;color:#fff" data-add="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>`}</div>
+  <button class="btn solid" id="saveS">Save changes</button>`;
+  const sync = () => { d.name = $('#en').value; d.date = $('#ed').value; d.gr = $('#eg').checked; $$('[data-ci]', el).forEach(i => d.cats[Number(i.dataset.ci)].title = i.value); };
+  const redo = () => { sync(); tSetup(el); };
+  $$('[data-copy]', el).forEach(b => b.onclick = async () => { const i = $('#' + b.dataset.copy); i.select(); try { await navigator.clipboard.writeText(i.value); toast('Copied'); } catch (e) { toast('Press Ctrl/⌘+C to copy'); } });
+  $$('[data-st]', el).forEach(b => b.onclick = async () => {
+    const st = b.dataset.st;
+    if (st === 'open') { if (S.people.length < 2) return toast('Upload your people list first', true); if (!d.cats.length) return toast('Add at least one category', true); await save(true); }
+    if (st === 'locked' && !confirm('Lock submissions? Users will no longer be able to nominate or send gratitude.')) return;
+    const { error } = await sb.from('a2_events').update({ status: st }).eq('id', ev.id); if (error) return toast(error.message, true);
+    S.draft = null; await refresh(true); toast('Status: ' + st);
+  });
+  $$('[data-up]', el).forEach(b => b.onclick = () => { sync(); const i = +b.dataset.up; if (i > 0) [d.cats[i - 1], d.cats[i]] = [d.cats[i], d.cats[i - 1]]; tSetup(el); });
+  $$('[data-dn]', el).forEach(b => b.onclick = () => { sync(); const i = +b.dataset.dn; if (i < d.cats.length - 1) [d.cats[i + 1], d.cats[i]] = [d.cats[i], d.cats[i + 1]]; tSetup(el); });
+  $$('[data-rm]', el).forEach(b => b.onclick = () => { sync(); d.cats.splice(+b.dataset.rm, 1); tSetup(el); });
+  const add = t => { t = (t || '').trim(); if (!t) return; sync(); d.cats.push({ id: 'c' + Date.now().toString(36) + d.cats.length, title: t }); tSetup(el); };
+  if ($('#addc')) { $('#addc').onclick = () => add($('#nc').value); $('#nc').onkeydown = e => { if (e.key === 'Enter') add(e.target.value); }; }
+  $$('[data-add]', el).forEach(b => b.onclick = () => add(b.dataset.add));
+  async function save(quiet) {
+    sync(); const cats = d.cats.map(c => ({ id: c.id, title: c.title.trim() })).filter(c => c.title);
+    if (!d.name.trim()) return toast('Give the event a name', true);
+    const patch = { name: d.name.trim(), event_date: d.date || null, gratitude_enabled: d.gr }; if (!frozen) patch.categories = cats;
+    const { error } = await sb.from('a2_events').update(patch).eq('id', ev.id); if (error) return toast(error.message, true);
+    if (!quiet) { S.draft = null; await refresh(true); toast('Saved'); }
+  }
+  $('#saveS').onclick = () => save(false);
+}
+
+/* ================= people ================= */
+function parsePeople(text) {
+  const out = [], seen = new Set(S.people.map(p => norm(p.name)));
+  text.split(/\r?\n/).forEach((line, idx) => {
+    line = line.trim(); if (!line) return;
+    const cells = line.split(/[,\t]/).map(s => s.replace(/^"|"$/g, '').trim());
+    if (idx === 0 && /^(name|names|full name|employee)$/i.test(cells[0])) return;
+    const name = cells[0]; if (!name) return;
+    const aliases = cells.slice(1).join(';').split(/[;|]/).map(s => s.trim()).filter(Boolean);
+    const k = norm(name); if (seen.has(k)) return; seen.add(k); out.push({ name, aliases });
+  });
+  return out;
+}
+function tPeople(el) {
+  const pre = parsePeople(S.pdraft || '');
+  el.innerHTML = `
+  <div class="box lit"><div class="lbl">Upload the list of people who can be nominated</div>
+    <p class="mut" style="margin:10px 0 14px">One person per line. Optionally add nicknames after a comma, e.g. <b>Robert Sharma, Bobby; Rob</b>. Nicknames help users find the right person. Upload a .csv/.txt file or paste below.</p>
+    <input type="file" id="pf" accept=".csv,.txt,text/csv,text/plain" style="margin-bottom:12px">
+    <textarea id="pt" style="min-height:160px" placeholder="Asha Rao, Ash&#10;Robert Sharma, Bobby; Rob&#10;Chen Wei">${esc(S.pdraft)}</textarea>
+    <div class="row" style="margin-top:14px;justify-content:space-between"><span class="hint" id="pc">${pre.length} new ${pre.length === 1 ? 'person' : 'people'} ready${pre.length ? '' : ''}</span>
+    <button class="btn solid" id="padd" ${pre.length ? '' : 'disabled'}>Add to list</button></div></div>
+  <div class="box"><div class="row" style="justify-content:space-between"><div class="lbl">Current list · ${S.people.length}</div>${S.people.length ? `<button class="btn sm na danger" id="pclear">Clear all</button>` : ''}</div>
+    ${S.people.length ? `<table style="margin-top:10px"><tr><th>Name</th><th>Nicknames</th><th></th></tr>${S.people.map(p => `<tr><td>${esc(p.name)}</td><td class="mut">${esc((p.aliases || []).join(', '))}</td><td style="text-align:right"><button class="btn sm na danger" data-del="${p.id}">✕</button></td></tr>`).join('')}</table>` : `<p class="mut" style="margin-top:10px">No one yet.</p>`}
+    ${S.ev.status !== 'draft' && S.people.length ? `<p class="hint" style="margin-top:12px">Removing a person also removes nominations and notes that involve them.</p>` : ''}</div>`;
+  const upd = () => { S.pdraft = $('#pt').value; const n = parsePeople(S.pdraft).length; $('#pc').textContent = `${n} new ${n === 1 ? 'person' : 'people'} ready`; $('#padd').disabled = !n; };
+  $('#pt').oninput = upd;
+  $('#pf').onchange = async e => { const f = e.target.files[0]; if (!f) return; const t = await f.text(); S.pdraft = (S.pdraft ? S.pdraft + '\n' : '') + t; tPeople(el); };
+  $('#padd').onclick = async () => {
+    const rows = parsePeople($('#pt').value).map(p => ({ event_id: S.ev.id, name: p.name, aliases: p.aliases })); if (!rows.length) return;
+    for (let i = 0; i < rows.length; i += 200) { const { error } = await sb.from('a2_people').insert(rows.slice(i, i + 200)); if (error) return toast(error.message, true); }
+    S.pdraft = ''; await refresh(); tPeople(el); toast(`${rows.length} added`);
+  };
+  $$('[data-del]', el).forEach(b => b.onclick = async () => { const p = S.people.find(x => x.id == b.dataset.del); if (!confirm(`Remove ${p.name}?`)) return; const { error } = await sb.from('a2_people').delete().eq('id', p.id); if (error) return toast(error.message, true); await refresh(); tPeople(el); });
+  if ($('#pclear')) $('#pclear').onclick = async () => { if (!confirm('Remove everyone? This also deletes all nominations and gratitude notes.')) return; const { error } = await sb.from('a2_people').delete().eq('event_id', S.ev.id); if (error) return toast(error.message, true); await refresh(); tPeople(el); };
+}
+
+/* ================= results ================= */
+function tally() {
+  return (S.ev.categories || []).map(c => {
+    const ns = S.noms.filter(n => n.category_id === c.id && !n.hidden), by = {};
+    ns.forEach(n => (by[n.nominee_id] = by[n.nominee_id] || []).push(n));
+    const rows = Object.entries(by).map(([id, list]) => ({ id: Number(id), count: list.length, list })).sort((a, b) => b.count - a.count || nameOf(a.id).localeCompare(nameOf(b.id)));
+    const max = rows.length ? rows[0].count : 0;
+    return { cat: c, rows, max, winners: rows.filter(r => r.count === max && max > 0), total: ns.length, all: S.noms.filter(n => n.category_id === c.id) };
+  });
+}
+function tResults(el) {
+  const T = tally(), who = new Set(S.noms.map(n => n.user_id)), N = S.people.length;
+  el.innerHTML = `<div class="box lit"><div class="row" style="justify-content:space-between"><div><div class="lbl">Participation</div><div class="display" style="font-size:2.2rem;margin-top:4px">${who.size} <span class="mut" style="font-size:1rem;font-family:var(--body)">people have nominated · ${S.noms.length} nominations · ${N} on the list</span></div></div><button class="btn sm na" id="rf">Refresh</button></div></div>
+  ${T.map(t => `<div class="box"><div class="lbl amber">${esc(t.cat.title)}</div>
+    ${t.rows.length ? `<table style="margin-top:10px"><tr><th>Nominee</th><th style="width:90px">Nominations</th></tr>${t.rows.map(r => `<tr><td class="${t.winners.some(w => w.id === r.id) ? 'win' : ''}"><a href="#" data-x="${t.cat.id}_${r.id}" style="color:inherit;text-decoration:none">${t.winners.some(w => w.id === r.id) ? '★ ' : ''}${esc(nameOf(r.id))}</a>
+      <div class="bar2"><i style="width:${Math.round(r.count / t.max * 100)}%"></i></div></td><td>${r.count}</td></tr>
+      ${S.open[t.cat.id + '_' + r.id] ? `<tr><td colspan="2" style="padding:0 0 10px">${t.all.filter(n => n.nominee_id === r.id).map(n => `<div class="rs ${n.hidden ? 'hid' : ''}"><div><q>“${esc(n.reason)}”</q><span class="hint">from ${esc(nameOf(n.nominator_id))}</span></div><button class="btn sm na ${n.hidden ? '' : 'danger'}" data-hide="${n.id}" data-h="${n.hidden ? 0 : 1}">${n.hidden ? 'Restore' : 'Hide'}</button></div>`).join('')}</td></tr>` : ''}`).join('')}</table>
+    <p class="hint" style="margin-top:8px">Tap a name to read reasons and hide anything unkind. Hidden nominations don’t count.</p>` : `<p class="mut" style="margin-top:8px">No nominations yet.</p>`}</div>`).join('')}`;
+  $('#rf').onclick = async () => { await refresh(); tResults(el); toast('Updated'); };
+  $$('[data-x]', el).forEach(a => a.onclick = e => { e.preventDefault(); S.open[a.dataset.x] = !S.open[a.dataset.x]; tResults(el); });
+  $$('[data-hide]', el).forEach(b => b.onclick = async () => { const { error } = await sb.rpc('a2_set_hidden', { p_table: 'nom', p_id: b.dataset.hide, p_hidden: b.dataset.h === '1' }); if (error) return toast(error.message, true); await refresh(); tResults(el); });
+}
+function tGratitude(el) {
+  el.innerHTML = `<div class="box lit"><div class="row" style="justify-content:space-between"><div class="lbl">${S.gr.length} gratitude note${S.gr.length === 1 ? '' : 's'}</div><button class="btn sm na" id="rf">Refresh</button></div>
+    <p class="hint" style="margin-top:8px">You see who wrote each note. Notes marked anonymous will not show the sender on the deck.</p></div>
+    ${S.gr.length ? S.gr.map(g => `<div class="box ${g.hidden ? '' : ''}" style="${g.hidden ? 'opacity:.4' : ''}"><div class="mut" style="font-size:.85rem">From <b>${esc(nameOf(g.from_id))}</b>${g.anonymous ? ' <span class="pill">anonymous</span>' : ''} → ${g.to_ids.map(i => `<span class="amber">${esc(nameOf(i))}</span>`).join(', ')}</div>
+      <p style="margin:10px 0 14px;white-space:pre-wrap">${esc(g.note)}</p><button class="btn sm na ${g.hidden ? '' : 'danger'}" data-hide="${g.id}" data-h="${g.hidden ? 0 : 1}">${g.hidden ? 'Restore' : 'Hide from deck'}</button></div>`).join('') : `<p class="mut">Nothing yet.</p>`}`;
+  $('#rf').onclick = async () => { await refresh(); tGratitude(el); toast('Updated'); };
+  $$('[data-hide]', el).forEach(b => b.onclick = async () => { const { error } = await sb.rpc('a2_set_hidden', { p_table: 'gr', p_id: b.dataset.hide, p_hidden: b.dataset.h === '1' }); if (error) return toast(error.message, true); await refresh(); tGratitude(el); });
+}
+
+/* ================= deck ================= */
+function buildSlides() {
+  const ev = S.ev, T = tally().filter(t => t.winners.length), slides = [];
+  const dt = ev.event_date ? new Date(ev.event_date + 'T00:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  slides.push({ type: 'title', k: 'Awards & Gratitude', t: ev.name, n: dt });
+  if (T.length) {
+    slides.push({ type: 'section', k: 'Part one', t: 'The Awards', n: `${T.length} categories` });
+    T.forEach((t, i) => {
+      slides.push({ type: 'section', k: `Award ${i + 1} of ${T.length}`, t: t.cat.title, n: `${t.total} nomination${t.total === 1 ? '' : 's'}` });
+      const ws = t.winners, reasons = [];
+      ws.forEach(w => w.list.slice().sort((a, b) => b.reason.length - a.reason.length).slice(0, ws.length > 1 ? 1 : 2).forEach(n => reasons.push(n.reason)));
+      slides.push({ type: 'winner', k: ws.length > 1 ? `${t.cat.title} · co-winners` : t.cat.title, t: ws.map(w => nameOf(w.id)).join(' & '), n: `${t.max} nomination${t.max === 1 ? '' : 's'}`, q: reasons.slice(0, 3).map(r => ({ text: r })) });
+    });
+  }
+  if (ev.gratitude_enabled) {
+    const by = {}; S.gr.filter(g => !g.hidden).forEach(g => g.to_ids.forEach(id => (by[id] = by[id] || []).push(g)));
+    const ids = Object.keys(by).map(Number).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+    if (ids.length) {
+      slides.push({ type: 'section', k: 'Part two', t: 'Gratitude', n: `${S.gr.filter(g => !g.hidden).length} notes of thanks` });
+      ids.forEach(id => { const notes = by[id];
+        for (let i = 0; i < notes.length; i += 2) slides.push({ type: 'gratitude', k: 'With thanks to', t: nameOf(id), n: '', q: notes.slice(i, i + 2).map(g => ({ text: g.note, from: g.anonymous ? '' : nameOf(g.from_id) })) }); });
+    }
+  }
+  slides.push({ type: 'end', k: ev.name, t: 'Thank you', n: dt });
+  return slides;
+}
+function tDeck(el) {
+  const sl = buildSlides();
+  el.innerHTML = `<div class="box lit"><div class="lbl">Deck</div><h2 class="display" style="margin:8px 0 10px">${sl.length} slides ready</h2>
+    <p class="mut">Built from the current results: a title slide, every award with its winner(s) and top reasons, a Gratitude section grouped by recipient, and a closing slide. Hidden items are left out. Lock submissions first so the deck is final.</p>
+    <div class="row" style="margin-top:20px"><button class="btn solid" id="pres">Present full screen</button><button class="btn" id="pptx">Download PowerPoint</button></div>
+    ${S.ev.status === 'open' ? `<p class="hint" style="margin-top:14px">Submissions are still open — new entries won’t appear until you regenerate.</p>` : ''}</div>
+  <div class="box"><div class="lbl">Outline</div>${sl.map((s, i) => `<div class="rs"><span><span class="mut">${String(i + 1).padStart(2, '0')}</span> &nbsp; ${esc(s.t)}</span><span class="hint">${esc(s.type)}</span></div>`).join('')}</div>`;
+  $('#pres').onclick = () => present(sl); $('#pptx').onclick = () => pptx(sl);
+}
+function present(sl) {
+  let i = 0; const d = document.createElement('div'); d.className = 'deck'; document.body.appendChild(d);
+  const draw = () => { const s = sl[i];
+    d.innerHTML = `<button class="btn sm na x" data-x>Exit</button><div class="s"><div class="k">${esc(s.k)}</div><div class="t ${s.t.length > 28 ? 'm' : ''}">${esc(s.t)}</div>${s.n ? `<div class="n">${esc(s.n)}</div>` : ''}${(s.q || []).map(q => `<div class="q">“${esc(q.text)}”${q.from ? `<small>— ${esc(q.from)}</small>` : ''}</div>`).join('')}</div><div class="ft">${i + 1} / ${sl.length}</div>`; };
+  const close = () => { d.remove(); removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen(); };
+  const key = e => { if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); i = Math.min(sl.length - 1, i + 1); draw(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { i = Math.max(0, i - 1); draw(); } else if (e.key === 'Escape') close(); };
+  d.onclick = e => { if (e.target.closest('[data-x]')) close(); else { i = Math.min(sl.length - 1, i + 1); draw(); } };
+  addEventListener('keydown', key); draw(); try { d.requestFullscreen && d.requestFullscreen(); } catch (e) { }
+}
+function pptx(sl) {
+  if (!window.PptxGenJS) return toast('PowerPoint builder failed to load — check your connection', true);
+  const p = new PptxGenJS(); p.layout = 'LAYOUT_WIDE'; p.title = S.ev.name;
+  const W = 13.33, H = 7.5, DISP = 'Georgia', BODY = 'Calibri';
+  sl.forEach(s => {
+    const x = p.addSlide(); x.background = { color: '000000' };
+    x.addShape(p.ShapeType.rect, { x: 0.45, y: 0.4, w: W - 0.9, h: H - 0.8, fill: { type: 'none' }, line: { color: '3A3A3A', width: 1 } });
+    x.addText((s.k || '').toUpperCase(), { x: 0.9, y: s.q && s.q.length ? 0.9 : 2.0, w: W - 1.8, h: 0.5, align: 'center', fontFace: BODY, fontSize: 14, bold: true, color: 'D9A566', charSpacing: 6 });
+    const big = s.t.length > 28 ? 40 : s.type === 'winner' || s.type === 'gratitude' ? 60 : 66;
+    x.addText(s.t, { x: 0.9, y: s.q && s.q.length ? 1.5 : 2.6, w: W - 1.8, h: s.q && s.q.length ? 1.6 : 2.0, align: 'center', valign: 'middle', fontFace: DISP, fontSize: big, color: 'FFFFFF', fit: 'shrink' });
+    if (s.n) x.addText(s.n, { x: 0.9, y: s.q && s.q.length ? 3.1 : 4.7, w: W - 1.8, h: 0.5, align: 'center', fontFace: BODY, fontSize: 18, color: '9A9A9A' });
+    if (s.q && s.q.length) {
+      const per = Math.min(1.5, 3.4 / s.q.length);
+      s.q.forEach((q, i) => x.addText([{ text: `“${q.text}”`, options: { fontFace: DISP, fontSize: s.q.length > 2 ? 18 : 22, color: 'FFFFFF', breakLine: !!q.from } }].concat(q.from ? [{ text: `— ${q.from}`, options: { fontFace: BODY, fontSize: 13, color: '9A9A9A' } }] : []),
+        { x: 1.4, y: 3.75 + i * per, w: W - 2.8, h: per - 0.1, align: 'center', valign: 'middle', fit: 'shrink' }));
+    }
+  });
+  p.writeFile({ fileName: `${S.ev.name.replace(/[^\w\- ]+/g, '').trim() || 'Awards'} - Awards 2.0.pptx` }).then(() => toast('Deck downloaded')).catch(e => toast(String(e), true));
+}
+boot();
+</script>
+</body>
+</html>
