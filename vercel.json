@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/awards2/admin", "destination": "/awards2/admin.html" },
+    { "source": "/awards2/nominate", "destination": "/awards2/index.html" }
+  ]
+}
