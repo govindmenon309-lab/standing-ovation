@@ -32,17 +32,20 @@ async function load() {
     if (e.status === 'draft') { app.innerHTML = msg(e.name, 'Not open yet', 'The organiser is still setting things up. Please check back soon.'); return; }
     if (e.status === 'locked') { app.innerHTML = msg(e.name, 'Submissions are closed', 'Thank you to everyone who took part.'); return; }
     const { data: p } = await sb.from('a2_people').select('id,name,aliases').eq('event_id', id).order('name'); people = p || [];
+    const { data: { session: s2 } } = await sb.auth.getSession(); uid = s2.user.id;
+    await loadClaims();
     await loadMine();
-    const saved = Number(localStorage.getItem('a2_me_' + id)); me = people.some(x => x.id === saved) ? saved : null;
     build();
   } catch (err) { console.warn(err); app.innerHTML = msg('Something went wrong', 'Couldn’t load the page.', err.message || ''); }
 }
 async function loadMine() {
   const [n, g] = await Promise.all([sb.from('a2_nominations').select('*').eq('event_id', ev.id), sb.from('a2_gratitude').select('*').eq('event_id', ev.id).order('created_at')]);
   myNoms = {}; (n.data || []).forEach(r => myNoms[r.category_id] = r); myGr = g.data || [];
-  // if I've already submitted as someone, default to that identity
-  const first = (n.data || [])[0] || (g.data || [])[0];
-  if (first && !localStorage.getItem('a2_me_' + ev.id)) localStorage.setItem('a2_me_' + ev.id, first.nominator_id ?? first.from_id);
+}
+let uid = null, claims = [];
+async function loadClaims() {
+  const { data } = await sb.from('a2_claims').select('person_id,user_id').eq('event_id', ev.id); claims = data || [];
+  const mine = claims.find(c => c.user_id === uid); me = mine ? mine.person_id : null;
 }
 const nameOf = id => (people.find(p => p.id === id) || {}).name || '—';
 
@@ -51,7 +54,7 @@ function build() {
   app.innerHTML = chrome(`
     <div class="hero"><div class="lbl">Nominations</div><h1 class="display" style="margin:12px 0 0">${esc(ev.name)}</h1>
       <p class="mut">Pick a colleague for any category and tell us why. Skip the ones you like — you can come back and edit until the organiser closes submissions.</p></div>
-    <div class="box lit"><div class="lbl">First things first</div><label class="f" style="margin-top:12px">Who are you?</label><div id="me"></div><p class="hint" style="margin-top:8px">Start typing your name or nickname, then tap your name in the list.</p></div>
+    <div class="box lit" id="mebox"></div>
     <div id="main" style="display:none">
       ${ev.gratitude_enabled ? `<div class="steps"><button class="on" data-s="1">1 · Nominations</button><button data-s="2">2 · Gratitude</button></div>` : ''}
       <div id="p1">
@@ -68,7 +71,7 @@ function build() {
         <div id="mygr"></div>
       </div>
     </div>`);
-  meCombo = makeCombo($('#me'), { people, placeholder: 'Your name…', onChange: v => setMe(v) });
+  drawMe();
   cats.forEach(c => {
     combos[c.id] = makeCombo($('#n_' + c.id), { people, placeholder: 'Search for a colleague…', exclude: () => [me] });
     const r = myNoms[c.id]; if (r) { combos[c.id].set(r.nominee_id); $('#r_' + c.id).value = r.reason; }
@@ -76,8 +79,25 @@ function build() {
   grCombo = makeCombo($('#gto'), { people, multi: true, placeholder: 'Search for colleagues…', exclude: () => [me] });
   $('#saveN').onclick = saveNoms; $('#sendG').onclick = sendG;
   $$('.steps button').forEach(b => b.onclick = () => setStep(Number(b.dataset.s)));
-  if (me) meCombo.set(me);
   applyMe(); drawGr();
+}
+function drawMe() {
+  const box = $('#mebox');
+  if (me) { box.innerHTML = `<div class="lbl">You’re in as</div><div class="display" style="font-size:2rem;margin-top:6px">${esc(nameOf(me))}</div><p class="hint" style="margin-top:8px">One person, one entry. Your name is now tied to this device and can’t be changed. If something’s wrong, ask the organiser.</p>`; return; }
+  const taken = claims.map(c => c.person_id);
+  box.innerHTML = `<div class="lbl">First things first</div><label class="f" style="margin-top:12px">Who are you?</label><div id="me"></div>
+    <p class="hint" style="margin-top:8px">Type your name or nickname, then tap your name in the list. You can only join once, and you can’t change it afterwards.</p>
+    <div style="margin-top:16px"><button class="btn solid" id="claim" disabled>That’s me</button></div>`;
+  meCombo = makeCombo($('#me'), { people, placeholder: 'Your name…', exclude: () => taken, onChange: v => $('#claim').disabled = !v });
+  $('#claim').onclick = async () => {
+    const v = meCombo.get(); if (!v) return; $('#claim').disabled = true;
+    const { error } = await sb.from('a2_claims').insert({ event_id: ev.id, person_id: v });
+    if (error) {
+      await loadClaims();
+      if (!me) toast(error.code === '23505' ? 'That name has already been taken on another device. Ask the organiser if this is a mistake.' : (/row-level|policy/i.test(error.message) ? 'Submissions are closed.' : error.message), true);
+    } else { await loadClaims(); }
+    drawMe(); applyMe();
+  };
 }
 function setStep(s) {
   step = s; $('#p1').style.display = s === 1 ? '' : 'none'; $('#p2').style.display = s === 2 ? '' : 'none';
