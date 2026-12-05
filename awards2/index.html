@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Awards 2.0 — Nominate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="app"></div>
+<script src="common.js"></script>
+<script>
+const app = $('#app');
+let ev, people = [], me = null, myNoms = {}, myGr = [], combos = {}, meCombo, grCombo, step = 1;
+const msg = (k, t, p) => chrome(`<div class="hero"><div class="lbl">${esc(k)}</div><h1 class="display" style="margin-top:12px">${esc(t)}</h1><p class="mut">${esc(p || '')}</p></div>`);
+
+async function load() {
+  app.innerHTML = msg('One moment', 'Loading…');
+  const id = new URLSearchParams(location.search).get('e');
+  if (!id) { app.innerHTML = msg('Oops', 'This link is incomplete.', 'Please ask the organiser for the full nomination link.'); return; }
+  try {
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; }
+    const { data: e, error } = await sb.from('a2_events').select('*').eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (!e) { app.innerHTML = msg('Not found', 'We couldn’t find this event.', 'Check the link with the organiser.'); return; }
+    ev = e;
+    document.title = e.name + ' — Nominate';
+    if (e.status === 'draft') { app.innerHTML = msg(e.name, 'Not open yet', 'The organiser is still setting things up. Please check back soon.'); return; }
+    if (e.status === 'locked') { app.innerHTML = msg(e.name, 'Submissions are closed', 'Thank you to everyone who took part.'); return; }
+    const { data: p } = await sb.from('a2_people').select('id,name,aliases').eq('event_id', id).order('name'); people = p || [];
+    await loadMine();
+    const saved = Number(localStorage.getItem('a2_me_' + id)); me = people.some(x => x.id === saved) ? saved : null;
+    build();
+  } catch (err) { console.warn(err); app.innerHTML = msg('Something went wrong', 'Couldn’t load the page.', err.message || ''); }
+}
+async function loadMine() {
+  const [n, g] = await Promise.all([sb.from('a2_nominations').select('*').eq('event_id', ev.id), sb.from('a2_gratitude').select('*').eq('event_id', ev.id).order('created_at')]);
+  myNoms = {}; (n.data || []).forEach(r => myNoms[r.category_id] = r); myGr = g.data || [];
+  // if I've already submitted as someone, default to that identity
+  const first = (n.data || [])[0] || (g.data || [])[0];
+  if (first && !localStorage.getItem('a2_me_' + ev.id)) localStorage.setItem('a2_me_' + ev.id, first.nominator_id ?? first.from_id);
+}
+const nameOf = id => (people.find(p => p.id === id) || {}).name || '—';
+
+function build() {
+  const cats = ev.categories || [];
+  app.innerHTML = chrome(`
+    <div class="hero"><div class="lbl">Nominations</div><h1 class="display" style="margin:12px 0 0">${esc(ev.name)}</h1>
+      <p class="mut">Pick a colleague for any category and tell us why. Skip the ones you like — you can come back and edit until the organiser closes submissions.</p></div>
+    <div class="box lit"><div class="lbl">First things first</div><label class="f" style="margin-top:12px">Who are you?</label><div id="me"></div><p class="hint" style="margin-top:8px">Start typing your name or nickname, then tap your name in the list.</p></div>
+    <div id="main" style="display:none">
+      ${ev.gratitude_enabled ? `<div class="steps"><button class="on" data-s="1">1 · Nominations</button><button data-s="2">2 · Gratitude</button></div>` : ''}
+      <div id="p1">
+        ${cats.map((c, i) => `<div class="box"><div class="lbl amber">${String(i + 1).padStart(2, '0')} / ${String(cats.length).padStart(2, '0')}</div><h3 class="display" style="margin:6px 0 14px">${esc(c.title)}</h3>
+          <div id="n_${esc(c.id)}"></div><textarea id="r_${esc(c.id)}" maxlength="400" placeholder="Why do they deserve it? A line or two is perfect." style="margin-top:10px;min-height:80px"></textarea></div>`).join('')}
+        <div class="sticky" id="stk"><button class="btn solid" id="saveN">Save my nominations</button></div>
+      </div>
+      <div id="p2" style="display:none">
+        <div class="box lit"><div class="lbl">Gratitude</div><h3 class="display" style="margin:6px 0 4px">Say thank you</h3><p class="mut">Write a note and tag the people it’s for. Send as many as you like.</p>
+          <label class="f">Who is it for?</label><div id="gto"></div>
+          <label class="f">Your note</label><textarea id="gnote" maxlength="600" placeholder="Thank you for…"></textarea>
+          <label class="f" style="display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0"><input type="checkbox" id="ganon" style="width:auto"> Don’t show my name on this note</label>
+          <div style="margin-top:18px"><button class="btn solid" id="sendG">Send gratitude</button></div></div>
+        <div id="mygr"></div>
+      </div>
+    </div>`);
+  meCombo = makeCombo($('#me'), { people, placeholder: 'Your name…', onChange: v => setMe(v) });
+  cats.forEach(c => {
+    combos[c.id] = makeCombo($('#n_' + c.id), { people, placeholder: 'Search for a colleague…', exclude: () => [me] });
+    const r = myNoms[c.id]; if (r) { combos[c.id].set(r.nominee_id); $('#r_' + c.id).value = r.reason; }
+  });
+  grCombo = makeCombo($('#gto'), { people, multi: true, placeholder: 'Search for colleagues…', exclude: () => [me] });
+  $('#saveN').onclick = saveNoms; $('#sendG').onclick = sendG;
+  $$('.steps button').forEach(b => b.onclick = () => setStep(Number(b.dataset.s)));
+  if (me) meCombo.set(me);
+  applyMe(); drawGr();
+}
+function setStep(s) {
+  step = s; $('#p1').style.display = s === 1 ? '' : 'none'; $('#p2').style.display = s === 2 ? '' : 'none';
+  $$('.steps button').forEach(b => b.classList.toggle('on', Number(b.dataset.s) === s)); window.scrollTo(0, 0);
+}
+function setMe(v) {
+  me = v; if (v) localStorage.setItem('a2_me_' + ev.id, v); else localStorage.removeItem('a2_me_' + ev.id);
+  (ev.categories || []).forEach(c => { if (combos[c.id].get() === v) combos[c.id].clear(); });
+  const g = grCombo.get().filter(x => x !== v); grCombo.set(g);
+  applyMe();
+}
+function applyMe() { $('#main').style.display = me ? '' : 'none'; }
+
+async function saveNoms() {
+  if (!me) return toast('Pick your name first', true);
+  const cats = ev.categories || [], todo = [];
+  for (const c of cats) {
+    const nominee = combos[c.id].get(), reason = $('#r_' + c.id).value.trim(), old = myNoms[c.id];
+    if (!nominee && !reason) { if (old) todo.push({ del: old.id }); continue; }
+    if (!nominee) return toast(`Choose a name for “${c.title}”`, true);
+    if (!reason) return toast(`Add a reason for “${c.title}”`, true);
+    if (nominee === me) return toast('You can’t nominate yourself', true);
+    todo.push({ c, nominee, reason, old });
+  }
+  const btn = $('#saveN'); btn.disabled = true;
+  try {
+    for (const t of todo) {
+      let r;
+      if (t.del) r = await sb.from('a2_nominations').delete().eq('id', t.del);
+      else if (t.old) r = await sb.from('a2_nominations').update({ nominee_id: t.nominee, reason: t.reason, nominator_id: me }).eq('id', t.old.id);
+      else r = await sb.from('a2_nominations').insert({ event_id: ev.id, category_id: t.c.id, nominator_id: me, nominee_id: t.nominee, reason: t.reason });
+      if (r.error) throw r.error;
+    }
+    await loadMine(); toast('Saved ✓ — thank you!');
+    if (ev.gratitude_enabled) setTimeout(() => toast('Next: leave a gratitude note →'), 2900);
+  } catch (e) { toast(/row-level|policy/i.test(e.message) ? 'Submissions are closed.' : (e.message || 'Could not save'), true); }
+  btn.disabled = false;
+}
+async function sendG() {
+  if (!me) return toast('Pick your name first', true);
+  const to = grCombo.get(), note = $('#gnote').value.trim();
+  if (!to.length) return toast('Choose who it’s for', true);
+  if (!note) return toast('Write your note', true);
+  const btn = $('#sendG'); btn.disabled = true;
+  const { error } = await sb.from('a2_gratitude').insert({ event_id: ev.id, from_id: me, to_ids: to, note, anonymous: $('#ganon').checked });
+  btn.disabled = false;
+  if (error) return toast(/row-level|policy/i.test(error.message) ? 'Submissions are closed.' : error.message, true);
+  grCombo.clear(); $('#gnote').value = ''; $('#ganon').checked = false;
+  await loadMine(); drawGr(); toast('Gratitude sent ✓');
+}
+function drawGr() {
+  const el = $('#mygr'); if (!el) return;
+  el.innerHTML = myGr.length ? `<div class="lbl" style="margin:26px 0 6px">Your notes</div>` + myGr.map(g => `<div class="box"><div class="mut" style="font-size:.85rem">To ${g.to_ids.map(i => `<span class="amber">${esc(nameOf(i))}</span>`).join(', ')}${g.anonymous ? ' · anonymous' : ''}</div><p style="margin:8px 0 12px;white-space:pre-wrap">${esc(g.note)}</p><button class="btn sm na danger" data-del="${g.id}">Delete</button></div>`).join('') : '';
+  $$('[data-del]', el).forEach(b => b.onclick = async () => { const { error } = await sb.from('a2_gratitude').delete().eq('id', b.dataset.del); if (error) return toast(error.message, true); await loadMine(); drawGr(); });
+}
+load();
+</script>
+</body>
+</html>
