@@ -18,8 +18,10 @@ const app = $('#app');
 const STARTERS = ['Most likely to reply-all', 'Chai break champion', 'Best excuse for a late meeting', 'Meeting MVP', 'Calm in chaos', 'Best desk snacks', 'Always ready to help', 'Idea machine'];
 let S = { uid: null, ev: null, people: [], noms: [], gr: [], tab: 'setup', authMsg: '', draft: null, pdraft: '', replace: false, open: {} };
 const nameOf = id => (S.people.find(p => p.id === id) || {}).name || '—';
-const userLink = () => location.origin + location.pathname.replace(/admin(\.html)?$/, '') + 'index.html?e=' + S.ev.id;
-const adminLink = () => location.origin + location.pathname;
+const onVercel = /\.vercel\.app$/.test(location.hostname); // Vercel serves the short /nominate path (see vercel.json)
+const base = () => location.origin + location.pathname.replace(/admin(\.html)?$/, '');
+const userLink = () => base() + (onVercel ? 'nominate' : 'index.html') + '?e=' + S.ev.id;
+const adminLink = () => base() + 'admin.html';
 
 /* ================= boot / auth ================= */
 async function boot() {
