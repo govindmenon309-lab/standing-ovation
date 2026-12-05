@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standing Ovation — Team Awards Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,500..900,0..100,0..1;1,9..144,500..900,0..100,0..1&family=DM+Sans:wght@400;500;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#08060a; --ink:#120d14; --panel:#1a1119; --gold:#d9b445; --gold-hi:#fbe9a0; --gold-lo:#9a7418;
+  --crimson:#c1122f; --crimson-lo:#7d0a1d; --cream:#fbf6e6; --text:#f4ecd9; --mute:#b5a98f;
+  --gold-grad:linear-gradient(135deg,#fbe9a0 0%,#e2bd4d 35%,#b78a20 70%,#f3d77a 100%);
+  --head:'Fraunces',Georgia,serif; --body:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--black);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.45;min-height:100vh;overflow-x:hidden}
+.bgfx{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(ellipse 70% 45% at 50% -10%,rgba(251,233,160,.22),transparent 70%),
+  radial-gradient(ellipse 50% 40% at 100% 100%,rgba(193,18,47,.22),transparent 70%),
+  radial-gradient(ellipse 50% 40% at 0% 100%,rgba(193,18,47,.16),transparent 70%)}
+.sp{position:absolute;color:var(--gold-hi);opacity:0;animation:tw 3.6s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:.9;transform:scale(1) rotate(45deg)}}
+#app{position:relative;z-index:1}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 110px}
+.wrap.wide{max-width:980px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:800;font-style:italic;font-size:1.15rem;letter-spacing:.01em}
+.brand svg{width:30px;height:34px}
+h1,h2,h3{font-family:var(--head);font-variation-settings:'SOFT' 100,'WONK' 1;font-weight:800;line-height:1.05}
+h1{font-size:clamp(2rem,8vw,3.2rem);font-style:italic}
+h2{font-size:1.5rem}
+h3{font-size:1.15rem}
+.gold{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute)}
+.card{background:linear-gradient(180deg,rgba(32,21,31,.92),rgba(20,13,19,.92));border:1px solid rgba(217,180,69,.28);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(251,233,160,.08)}
+.card.glow{border-color:rgba(217,180,69,.65);box-shadow:0 0 0 1px rgba(217,180,69,.2),0 0 40px rgba(217,180,69,.12),0 10px 40px rgba(0,0,0,.5)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font:700 1rem var(--body);padding:13px 22px;border-radius:999px;color:#1b1204;background:var(--gold-grad);box-shadow:0 4px 18px rgba(217,180,69,.3);text-decoration:none;min-height:46px;transition:transform .15s,filter .15s}
+.btn:hover{filter:brightness(1.08)} .btn:active{transform:scale(.97)}
+.btn.red{background:linear-gradient(135deg,#e0233f,#8f0c22);color:#fff;box-shadow:0 4px 18px rgba(193,18,47,.4)}
+.btn.ghost{background:transparent;color:var(--gold-hi);border:1px solid rgba(217,180,69,.5);box-shadow:none}
+.btn.sm{padding:8px 14px;min-height:36px;font-size:.88rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed;filter:none}
+.btn.block{width:100%}
+label.l{display:block;font-weight:700;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:14px 0 6px}
+input[type=text],textarea,select{width:100%;background:#0d080e;color:var(--text);border:1px solid rgba(217,180,69,.35);border-radius:12px;padding:12px 14px;font:500 1rem var(--body);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--gold-hi);box-shadow:0 0 0 3px rgba(217,180,69,.18)}
+textarea{resize:vertical;min-height:84px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{border:1px dashed rgba(217,180,69,.55);color:var(--gold-hi);background:rgba(217,180,69,.07);border-radius:999px;padding:7px 13px;font:500 .9rem var(--body);cursor:pointer}
+.chip.ai{border-color:rgba(255,120,140,.7);color:#ffc9d1;background:rgba(193,18,47,.12)}
+.chip:hover{background:rgba(217,180,69,.18)}
+.row{display:flex;gap:8px;align-items:center}
+.row>input{flex:1}
+.pill{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(193,18,47,.2);color:#ffb3bf;border:1px solid rgba(193,18,47,.5)}
+.pill.g{background:rgba(217,180,69,.15);color:var(--gold-hi);border-color:rgba(217,180,69,.5)}
+.steps{display:flex;gap:6px;margin:6px 0 4px;flex-wrap:wrap}
+.steps span{flex:1;min-width:70px;text-align:center;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:8px 6px;border-radius:10px;background:#140e15;color:var(--mute);border:1px solid #2a1f2b}
+.steps span.on{background:var(--gold-grad);color:#1b1204;border-color:transparent}
+.steps span.done{color:var(--gold);border-color:rgba(217,180,69,.35)}
+.names{display:grid;gap:10px;margin-top:12px}
+.name-btn{background:#0d080e;color:var(--text);border:1px solid rgba(217,180,69,.3);border-radius:14px;padding:15px 16px;font:600 1.05rem var(--body);text-align:left;cursor:pointer;min-height:54px}
+.name-btn:hover{border-color:var(--gold-hi)}
+.name-btn[disabled]{opacity:.35;cursor:not-allowed}
+.cat-t{font-family:var(--head);font-style:italic;font-weight:800;font-size:1.3rem;font-variation-settings:'SOFT' 100,'WONK' 1}
+.cat-n{font-size:.75rem;color:var(--mute);letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.opt{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;text-align:left;background:#0d080e;color:var(--text);border:1px solid rgba(217,180,69,.28);border-radius:14px;padding:14px;font:600 1.05rem var(--body);cursor:pointer;min-height:54px}
+.opt .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--gold);flex:none;display:grid;place-items:center}
+.opt.sel{background:linear-gradient(135deg,rgba(217,180,69,.28),rgba(193,18,47,.22));border-color:var(--gold-hi)}
+.opt.sel .dot{background:var(--gold-grad)}
+.opt.sel .dot::after{content:'✓';font-size:.8rem;color:#1b1204;font-weight:900}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#08060a 60%,transparent)}
+.sticky .btn{max-width:528px;margin:0 auto;display:flex}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:var(--gold-grad);color:#1b1204;font-weight:700;padding:10px 18px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:90vw}
+.hero{text-align:center;padding:26px 6px 10px}
+.hero .trophy{width:110px;margin:0 auto 6px;display:block;filter:drop-shadow(0 0 22px rgba(217,180,69,.55))}
+.mod{padding:12px 0;border-top:1px solid rgba(217,180,69,.15);display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.mod.rm{opacity:.45;text-decoration:line-through}
+.mod q{display:block;font-style:italic;margin:2px 0}
+.bar{height:8px;background:#241824;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--gold-grad)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+a.link{color:var(--gold-hi)}
+.win-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid rgba(217,180,69,.15)}
+.dots span{animation:blink 1.2s infinite}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.15}50%{opacity:1}}
+
+/* ---------- REVEAL ---------- */
+.reveal{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 120%,#2a0710 0%,#050305 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3vw 5vw;overflow:hidden;cursor:pointer}
+.beam{position:absolute;top:-5vh;width:46vw;height:130vh;transform-origin:50% 0;background:linear-gradient(to bottom,rgba(255,238,180,.42),rgba(255,238,180,.06) 70%,transparent);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);opacity:.55;transition:opacity .6s}
+.beam.l{left:2vw;animation:swayl 7s ease-in-out infinite}
+.beam.r{right:2vw;animation:swayr 8s ease-in-out infinite}
+.reveal.hot .beam{opacity:1;animation-duration:1.6s}
+@keyframes swayl{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}}
+@keyframes swayr{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-10deg)}}
+.floor{position:absolute;bottom:-14vh;left:50%;width:90vw;height:34vh;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(251,233,160,.35),transparent 65%)}
+.rv{position:relative;z-index:2;width:100%}
+.rv-event{font-size:clamp(1.1rem,2.2vw,2.2rem);letter-spacing:.3em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.rv-cat{font-family:var(--head);font-style:italic;font-weight:900;font-variation-settings:'SOFT' 100,'WONK' 1;font-size:clamp(2.6rem,7.4vw,8rem);line-height:1.02;margin:1.5vh auto;max-width:92vw}
+.rv-win{font-family:var(--head);font-weight:900;font-variation-settings:'SOFT' 100,'WONK' 1;font-size:clamp(4rem,13vw,14rem);line-height:.95;margin:1vh 0;animation:pop .9s cubic-bezier(.2,1.6,.4,1) both}
+.rv-win.multi{font-size:clamp(3rem,9vw,9rem)}
+.rv-win.many{font-size:clamp(2.2rem,6vw,6rem)}
+@keyframes pop{0%{transform:scale(.3) rotate(-4deg);opacity:0;filter:blur(14px)}100%{transform:none;opacity:1;filter:none}}
+.rv-votes{font-size:clamp(1.5rem,3.4vw,3.6rem);color:var(--gold-hi);font-weight:700;margin-top:1vh}
+.rv-reason{font-family:var(--head);font-style:italic;font-size:clamp(1.3rem,2.9vw,3rem);color:var(--text);max-width:80vw;margin:2.4vh auto 0;font-weight:500}
+.rv-cite{font-size:clamp(1.2rem,2.5vw,2.6rem);color:var(--gold-hi);max-width:82vw;margin:2.4vh auto 0;white-space:pre-line;font-weight:500;line-height:1.3}
+.rv-cite.small{font-size:clamp(1rem,1.7vw,1.8rem)}
+.rv-hint{position:absolute;bottom:2.2vh;left:0;right:0;color:var(--mute);font-size:clamp(.9rem,1.2vw,1.2rem);letter-spacing:.1em;z-index:3}
+.rv-ctl{position:absolute;top:1.6vh;right:2vw;z-index:4;display:flex;gap:8px}
+.ticker{font-family:var(--head);font-weight:800;font-size:clamp(2rem,6vw,6rem);color:rgba(251,233,160,.55);filter:blur(3px);min-height:1.2em;margin-top:3vh}
+.big-trophy{width:min(30vh,40vw);margin:0 auto 2vh;display:block;filter:drop-shadow(0 0 40px rgba(217,180,69,.7))}
+.rv-btn{font-size:clamp(1.2rem,2vw,2rem);padding:2vh 4vw;margin-top:4vh}
+.finale{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1.4vw;margin-top:2vh;text-align:left;max-height:62vh;overflow:auto;padding:4px}
+.finale div{border:1px solid rgba(217,180,69,.4);border-radius:16px;padding:1.2vw 1.6vw;background:rgba(20,13,19,.7)}
+.finale small{display:block;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-weight:700;font-size:clamp(.75rem,1vw,1rem)}
+.finale b{font-family:var(--head);font-size:clamp(1.4rem,2.4vw,2.6rem)}
+#confetti{position:fixed;inset:0;z-index:80;pointer-events:none;width:100%;height:100%}
+.shine{animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{0%{transform:translateX(-140px) skewX(-20deg)}60%,100%{transform:translateX(220px) skewX(-20deg)}}
+
+/* ---------- CERTIFICATE ---------- */
+.cert-page{max-width:1120px;margin:0 auto;padding:16px}
+.cert{container-type:inline-size;position:relative;width:100%;aspect-ratio:297/210;background:radial-gradient(ellipse at center,#fffdf4 0%,#f6edcf 100%);color:#2a1a10;text-align:center;box-shadow:0 20px 70px rgba(0,0,0,.7);overflow:hidden}
+.cert .b1{position:absolute;inset:2.2cqw;border:.7cqw solid #b78a20;border-image:linear-gradient(135deg,#fbe9a0,#b78a20,#f3d77a,#9a7418) 1}
+.cert .b2{position:absolute;inset:3.8cqw;border:.18cqw solid #8f0c22}
+.cert .in{position:absolute;inset:5cqw 8cqw;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.cert .ev{font-size:1.5cqw;letter-spacing:.5em;text-transform:uppercase;color:#8f0c22;font-weight:700;margin-top:.6cqw}
+.cert .ttl{font-family:var(--head);font-style:italic;font-weight:900;font-variation-settings:'SOFT' 100,'WONK' 1;font-size:5.6cqw;line-height:1;color:#2a1a10}
+.cert .ttl em{background:var(--gold-grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic}
+.cert .pres{font-size:1.5cqw;letter-spacing:.3em;text-transform:uppercase;color:#6b5a40}
+.cert .nm{font-family:'Pinyon Script',cursive;font-size:9.5cqw;line-height:1.1;color:#8f0c22;padding:0 1cqw}
+.cert .nm.long{font-size:7cqw}
+.cert .aw{font-family:var(--head);font-weight:800;font-style:italic;font-size:3.1cqw;color:#2a1a10;line-height:1.1}
+.cert .ct{font-family:var(--head);font-style:italic;font-size:2cqw;line-height:1.35;color:#4a3826;white-space:pre-line;max-width:60cqw;font-weight:500}
+.cert .ft{display:flex;justify-content:space-between;align-items:flex-end;width:100%;font-size:1.4cqw;color:#4a3826}
+.cert .ft div{width:22cqw;border-top:.15cqw solid #8a6a2a;padding-top:.6cqw;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.cert .seal{width:11cqw;height:11cqw}
+.cert .corner{position:absolute;font-size:4cqw;color:#b78a20;line-height:1}
+.noprint-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:14px}
+@page{size:A4 landscape;margin:0}
+@media print{
+  html,body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bgfx,.noprint-bar,.toast,#confetti{display:none!important}
+  .cert-page{padding:0;max-width:none}
+  .cert{width:297mm;height:210mm;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){.sp,.beam,.shine{animation:none}}
+</style>
+</head>
+<body>
+<div class="bgfx" id="fx" aria-hidden="true"></div>
+<div id="app"></div>
+<canvas id="confetti"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9a0"/><stop offset=".4" stop-color="#e2bd4d"/><stop offset=".75" stop-color="#a97c1c"/><stop offset="1" stop-color="#f3d77a"/></linearGradient>
+    <clipPath id="tc"><path d="M30 10H90V50C90 72 76 86 60 88C44 86 30 72 30 50Z"/><rect x="54" y="86" width="12" height="24"/><path d="M36 108H84L90 128H30Z"/></clipPath>
+    <symbol id="trophy" viewBox="0 0 120 140">
+      <path d="M30 20H14C14 42 22 52 35 56" fill="none" stroke="url(#gg)" stroke-width="7" stroke-linecap="round"/>
+      <path d="M90 20H106C106 42 98 52 85 56" fill="none" stroke="url(#gg)" stroke-width="7" stroke-linecap="round"/>
+      <path d="M30 10H90V50C90 72 76 86 60 88C44 86 30 72 30 50Z" fill="url(#gg)"/>
+      <rect x="54" y="86" width="12" height="24" fill="url(#gg)"/>
+      <path d="M36 108H84L90 128H30Z" fill="url(#gg)"/>
+      <rect x="26" y="128" width="68" height="9" rx="3" fill="#8f0c22"/>
+      <path d="M60 24l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff6cf" opacity=".85"/>
+      <g clip-path="url(#tc)"><rect class="shine" x="0" y="0" width="26" height="140" fill="#fff" opacity=".55"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+/* ====================== helpers ====================== */
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dd = d => typeof d.data === 'function' ? d.data() : d.data;
+const exists = s => typeof s.exists === 'function' ? s.exists() : !!s.exists;
+const rows = s => { const o = []; const a = s.docs; if (Array.isArray(a)) a.forEach(d => o.push({ id: d.id, ...dd(d) })); else if (s.forEach) s.forEach(d => o.push({ id: d.id, ...dd(d) })); return o; };
+const trophy = (cls='') => `<svg class="${cls}" viewBox="0 0 120 140"><use href="#trophy"/></svg>`;
+const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const YEAR = new Date().getFullYear();
+const STARTERS = ['Most likely to reply-all','Chai break champion','Best excuse for a late meeting','Meeting MVP','Calm in chaos','Best desk snacks'];
+const EXTRAS = ['Office DJ of the year','Welcomer of new joiners','Spreadsheet wizard','Keeper of good vibes','Best-timed GIF','Human search engine','Quickest to say “happy to help”','Queen/King of the stand-up'];
+const STAGES = [['setup','Setup'],['nominate','Nominate'],['voting','Vote'],['reveal','Reveal']];
+
+const S = { db:null, user:null, sample:null, uid:null, owner:false, loaded:false, event:null, claims:{}, voted:{}, myNom:null,
+  noms:[], ballots:[], guestView:false, draft:null, aiSug:[], aiDesc:'', toast:'', busy:'', confirm:'', route:'', screen:false,
+  nomDraft:null, voteDraft:{}, sound:true, prog:'' };
+
+function ev(){ return S.event; }
+function stage(){ return S.event ? S.event.stage : 'none'; }
+function myPid(){ const c = S.claims[S.uid]; return c ? c.pid : null; }
+function say(t){ S.toast = t; render(true); clearTimeout(say.t); say.t = setTimeout(() => { S.toast = ''; render(true); }, 2600); }
+
+/* ====================== sparkles ====================== */
+(function(){ let h=''; for(let i=0;i<34;i++){ h+=`<span class="sp" style="left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${8+Math.random()*16}px;animation-delay:${(Math.random()*4).toFixed(2)}s;animation-duration:${(2.6+Math.random()*3).toFixed(2)}s">✦</span>`; } document.getElementById('fx').innerHTML=h; })();
+
+/* ====================== audio & confetti ====================== */
+let AC=null, ROLL=null;
+function ac(){ try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); if(AC.resume) AC.resume(); return AC; }catch(e){ return null; } }
+function hit(c,out,when,vol){
+  const len=.09, b=c.createBuffer(1,Math.floor(c.sampleRate*len),c.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const s=c.createBufferSource(); s.buffer=b; const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1800;
+  const g=c.createGain(); g.gain.value=vol; s.connect(f); f.connect(g); g.connect(out); s.start(when);
+  const o=c.createOscillator(), og=c.createGain(); o.frequency.setValueAtTime(150,when); o.frequency.exponentialRampToValueAtTime(60,when+.08);
+  og.gain.setValueAtTime(vol*1.3,when); og.gain.exponentialRampToValueAtTime(.001,when+.1); o.connect(og); og.connect(out); o.start(when); o.stop(when+.12);
+}
+function drumroll(sec){
+  if(!S.sound) return; const c=ac(); if(!c) return; try{
+    const out=c.createGain(); out.gain.value=1; out.connect(c.destination); ROLL=out;
+    const t0=c.currentTime+.05; let t=0, gap=.17; while(t<sec){ hit(c,out,t0+t,.05+.2*(t/sec)); t+=gap; gap=Math.max(.034,gap*.93); }
+  }catch(e){}
+}
+function stopRoll(){ try{ if(ROLL){ ROLL.gain.value=0; ROLL.disconnect(); ROLL=null; } }catch(e){} }
+function fanfare(){
+  if(!S.sound) return; const c=ac(); if(!c) return; try{
+    const t=c.currentTime+.02;
+    [[523,0],[659,.13],[784,.26],[1047,.42]].forEach(([f,d])=>{ const o=c.createOscillator(), g=c.createGain(); o.type='sawtooth'; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+d); g.gain.linearRampToValueAtTime(.12,t+d+.02); g.gain.exponentialRampToValueAtTime(.001,t+d+.9); o.connect(g); g.connect(c.destination); o.start(t+d); o.stop(t+d+1); });
+    const b=c.createBuffer(1,c.sampleRate*1.4,c.sampleRate), da=b.getChannelData(0); for(let i=0;i<da.length;i++) da[i]=(Math.random()*2-1)*Math.pow(1-i/da.length,2.2);
+    const s=c.createBufferSource(); s.buffer=b; const hp=c.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=4500; const g=c.createGain(); g.gain.value=.22; s.connect(hp); hp.connect(g); g.connect(c.destination); s.start(t+.42);
+  }catch(e){}
+}
+let CF=null;
+function confetti(ms=5200){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv=document.getElementById('confetti'), x=cv.getContext('2d'); cv.width=innerWidth; cv.height=innerHeight;
+  const cols=['#fbe9a0','#d9b445','#c1122f','#ffffff','#f3d77a','#ff4d6d']; const P=[];
+  for(let i=0;i<260;i++){ const side=i%2; P.push({x:side?innerWidth*(.85+Math.random()*.15):innerWidth*Math.random()*.15, y:innerHeight*(.75+Math.random()*.2), vx:(side?-1:1)*(4+Math.random()*10)+(Math.random()-.5)*4, vy:-(14+Math.random()*16), w:7+Math.random()*9, h:4+Math.random()*7, r:Math.random()*6, vr:(Math.random()-.5)*.4, c:cols[i%cols.length]}); }
+  const t0=performance.now(); cancelAnimationFrame(CF);
+  (function f(now){ const el=now-t0; x.clearRect(0,0,cv.width,cv.height);
+    P.forEach(p=>{ p.vy+=.35; p.vx*=.992; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.globalAlpha=Math.max(0,1-Math.max(0,el-ms+1500)/1500); x.fillRect(-p.w/2,-p.h/2,p.w,p.h); x.restore(); });
+    if(el<ms) CF=requestAnimationFrame(f); else x.clearRect(0,0,cv.width,cv.height); })(t0);
+}
+
+/* ====================== data ====================== */
+const SB_URL = 'https://bebrauefbyfstsqdeahb.supabase.co';
+const SB_KEY = 'sb_publishable_NZ5rBUfod7m1HwhYM0J-_w_4ylDk4Sr'; // publishable key: safe for browsers, protected by RLS
+const EVENT_ID = new URLSearchParams(location.search).get('e');
+let sb = null;
+
+const fromRow = r => r && ({ ...r, date: r.event_date });
+async function saveEvent(patch){
+  const next = { ...(S.event||{}), ...patch };
+  S.event = next; render(true);
+  const row = { name:next.name, stage:next.stage, cats:next.cats, people:next.people, removed:next.removed||[], nominees:next.nominees||{}, results:next.results||null, rv:next.rv, event_date:next.date||null };
+  try{
+    if(next.id){ const { error } = await sb.from('events').update(row).eq('id', next.id); if(error) throw error; }
+    else { const { data, error } = await sb.from('events').insert(row).select().single(); if(error) throw error; S.event = fromRow(data); render(true); }
+  }catch(e){ console.warn(e); say('Could not save — ' + (e.message||'check your access')); }
+}
+async function refresh(){
+  if(!sb || !S.uid) return;
+  try{
+    let q = sb.from('events').select('*');
+    q = EVENT_ID ? q.eq('id', EVENT_ID) : q.eq('host', S.uid).order('created_at',{ascending:false}).limit(1);
+    const { data:evs } = await q; const e = evs && evs[0] ? fromRow(evs[0]) : null;
+    if(e && !(S.screen && S.event && S.event.id===e.id && S.event.rv && S.event.rv.phase!==e.rv.phase && S.owner)) S.event = e; else if(!e) S.event = null;
+    S.owner = !!e ? e.host === S.uid : !S.anon;
+    if(e){
+      const [c, v, m, b] = await Promise.all([
+        sb.from('claims').select('user_id,pid').eq('event_id', e.id),
+        sb.from('voted').select('user_id').eq('event_id', e.id),
+        sb.from('nominations').select('user_id,by_pid,noms').eq('event_id', e.id),
+        S.owner ? sb.from('ballots').select('votes').eq('event_id', e.id) : Promise.resolve({data:[]})]);
+      S.claims = {}; (c.data||[]).forEach(r => S.claims[r.user_id] = { id:r.user_id, pid:r.pid });
+      S.voted = {}; (v.data||[]).forEach(r => S.voted[r.user_id] = r);
+      const noms = (m.data||[]).map(r => ({ id:r.user_id, by:r.by_pid, noms:r.noms }));
+      if(S.owner) S.noms = noms;
+      const mine = noms.find(n => n.id === S.uid); if(mine) S.myNom = mine;
+      S.ballots = b.data||[];
+      if(S.event.stage !== 'reveal') S.screen = false;
+    }
+  }catch(err){ console.warn(err); }
+  S.loaded = true; render();
+}
+let rtT=null;
+function subscribe(){
+  if(!S.event) return; const id = S.event.id; if(subscribe.id === id) return; subscribe.id = id;
+  const bump = () => { clearTimeout(rtT); rtT = setTimeout(refresh, 250); };
+  sb.channel('ev-'+id).on('postgres_changes',{event:'*',schema:'public',table:'events',filter:'id=eq.'+id},bump)
+    .on('postgres_changes',{event:'*',schema:'public',table:'claims',filter:'event_id=eq.'+id},bump)
+    .on('postgres_changes',{event:'*',schema:'public',table:'voted',filter:'event_id=eq.'+id},bump)
+    .on('postgres_changes',{event:'*',schema:'public',table:'nominations',filter:'event_id=eq.'+id},bump).subscribe();
+}
+
+/* ---------- auth ---------- */
+function authView(msg){
+  return shell(`<div class="hero">${trophy('trophy')}<h1 class="gold">Host sign-in</h1><p class="sub" style="margin-top:8px">Create the awards night, then share the guest link with your team.</p></div>
+  <div class="card glow"><label class="l" style="margin-top:0">Email</label><input type="text" id="em" autocomplete="email" inputmode="email">
+  <label class="l">Password (6+ characters)</label><input type="text" id="pw" style="-webkit-text-security:disc" autocomplete="current-password">
+  ${msg?`<p style="color:#ff9aa8;margin-top:10px">${esc(msg)}</p>`:''}
+  <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="signin">Sign in</button><button class="btn ghost" data-act="signup">Create host account</button></div></div>`);
+}
+async function doAuth(kind){
+  const email=document.getElementById('em').value.trim(), password=document.getElementById('pw').value;
+  const { error } = kind==='up' ? await sb.auth.signUp({email,password}) : await sb.auth.signInWithPassword({email,password});
+  if(error){ S.authMsg=error.message; render(true); return; }
+  await boot();
+}
+async function boot(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session && EVENT_ID){ const r = await sb.auth.signInAnonymously(); if(r.error){ S.authMsg=r.error.message; } }
+  const { data:{ session:s2 } } = await sb.auth.getSession();
+  if(!s2){ S.needAuth=true; S.loaded=true; render(true); return; }
+  S.needAuth=false; S.uid=s2.user.id; S.anon=!!s2.user.is_anonymous; S.user=s2.user;
+  await refresh(); subscribe();
+  if(!window._poll) window._poll = setInterval(() => { if(S.owner && !S.screen) refresh(); }, 6000);
+}
+function guestLink(){ return location.origin + location.pathname + '?e=' + (S.event&&S.event.id); }
+
+async function init(){
+  render();
+  S.route = location.hash.slice(1);
+  addEventListener('hashchange', () => { S.route = location.hash.slice(1); render(true); window.scrollTo(0,0); });
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  S.db = sb; S.sample = null;
+  await boot();
+}
+
+/* ====================== views ====================== */
+function topbar(){
+  const tgl = S.owner ? `<button class="btn ghost sm" data-act="toggleView">${S.guestView ? 'Host view' : 'Guest view'}</button>` : '';
+  return `<div class="top"><div class="brand">${trophy()}<span class="gold">Standing Ovation</span></div>${tgl}</div>`;
+}
+function shell(inner, wide){ return `<div class="wrap ${wide?'wide':''}">${topbar()}${inner}</div>${S.toast?`<div class="toast">${esc(S.toast)}</div>`:''}`; }
+function curKey(){ const e=S.event||{}; return [S.route,stage(),S.guestView,S.screen,e.rv&&e.rv.i,e.rv&&e.rv.phase,myPid(),S.loaded,!!S.voted[S.uid],S.busy,S.confirm].join('|'); }
+let lastKey='';
+function render(force){
+  const a = document.activeElement;
+  if(!force && a && $app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && lastKey === curKey()) return;
+  lastKey = curKey();
+  $app.innerHTML = view();
+  afterRender();
+}
+function view(){
+  const m = /^cert-(\d+)-(\d+)$/.exec(S.route);
+  if(m) return certView(+m[1], +m[2]);
+  if(!S.loaded) return shell(`<div class="hero"><h1 class="gold">Rolling out the red carpet…</h1></div>`);
+  if(S.needAuth) return authView(S.authMsg);
+  if(S.owner && !S.guestView){
+    if(S.screen && stage()==='reveal') return revealView();
+    return shell(hostView(), true);
+  }
+  return shell(guestView());
+}
+
+/* ---------- host ---------- */
+function ensureDraft(){
+  if(!S.draft){
+    const e = S.event;
+    S.draft = e ? { name:e.name, cats:e.cats.map(c=>c.title), peopleText:(e.people||[]).join('\n') } : { name:`Year-End Awards ${YEAR}`, cats:[...STARTERS], peopleText:'' };
+  }
+  return S.draft;
+}
+function parsePeople(t){ const seen=new Set(), out=[]; String(t||'').split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean).forEach(n=>{ const k=n.toLowerCase(); if(!seen.has(k)){ seen.add(k); out.push(n); } }); return out; }
+function stepper(){ const cur = STAGES.findIndex(s=>s[0]===stage()); return `<div class="steps">${STAGES.map((s,i)=>`<span class="${i===cur?'on':i<cur?'done':''}">${i<cur?'✓ ':''}${s[1]}</span>`).join('')}</div>`; }
+function hostView(){
+  const st = stage();
+  let h = `<div style="margin-bottom:6px"><span class="pill">Host console</span></div><h1 class="gold">${esc(S.event ? S.event.name : 'Create your awards night')}</h1>${stepper()}`;
+  if(st==='none' || st==='setup') h += setupPanel();
+  else if(st==='nominate') h += nominatePanel();
+  else if(st==='voting') h += votingPanel();
+  else h += revealPanel();
+  if(S.event && S.event.id && st!=='reveal') h = h.replace('</h1>', `</h1><div class="card" style="margin:8px 0"><div class="cat-n">Guest link — share with your team</div><div class="row" style="margin-top:6px"><input type="text" readonly value="${esc(guestLink())}" onclick="this.select()"><button class="btn sm" data-act="copylink">Copy</button></div></div>`);
+  return h;
+}
+function setupPanel(){
+  const d = ensureDraft(), used = new Set(d.cats.map(c=>c.toLowerCase()));
+  const pool = EXTRAS.filter(x=>!used.has(x.toLowerCase())), starters = STARTERS.filter(x=>!used.has(x.toLowerCase()));
+  const n = d.cats.length, ok = n>=5 && n<=8;
+  return `
+  <div class="card"><label class="l" style="margin-top:0">Event name</label>
+    <input type="text" data-f="name" value="${esc(d.name)}" maxlength="60"></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Award categories</h3><span class="pill ${ok?'g':''}">${n} of 5–8</span></div>
+    <p class="sub" style="font-size:.9rem;margin:4px 0 8px">Funny, but kind. Edit any title, remove it, or add your own.</p>
+    ${d.cats.map((c,i)=>`<div class="row" style="margin-top:8px"><input type="text" data-ci="${i}" value="${esc(c)}" maxlength="60"><button class="btn ghost sm" data-act="rmcat" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}
+    <div class="row" style="margin-top:12px"><input type="text" id="newcat" placeholder="Add your own category…" maxlength="60"><button class="btn sm" data-act="addcat">Add</button></div>
+    ${starters.length||pool.length ? `<label class="l">Tap to add</label><div class="chips">${[...starters,...pool].map(t=>`<button class="chip" data-act="addchip" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:''}
+    <label class="l">✨ Describe your team in one line</label>
+    <div class="row"><input type="text" id="aidesc" data-f="aidesc" placeholder="e.g. 12 support engineers who run on filter coffee and memes" value="${esc(S.aiDesc)}" maxlength="200"><button class="btn red sm" data-act="suggest" ${S.busy==='suggest'?'disabled':''}>${S.busy==='suggest'?'Thinking…':'Suggest'}</button></div>
+    ${S.aiSug.length?`<div class="chips">${S.aiSug.map((t,i)=>`<button class="chip ai" data-act="addchip" data-t="${esc(t)}">✨ ${esc(t)}</button>`).join('')}</div>`:''}
+  </div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Your team</h3><span class="pill g" id="pc">${parsePeople(d.peopleText).length} people</span></div>
+    <p class="sub" style="font-size:.9rem;margin:4px 0 8px">Paste names — one per line or comma-separated. Everyone picks their own name when they open the link.</p>
+    <textarea data-f="people" style="min-height:160px" placeholder="Asha Rao&#10;Ben Carter&#10;Chen Wei">${esc(d.peopleText)}</textarea></div>
+  <div class="card glow"><p class="sub" style="margin-bottom:12px">Share this page’s link with your team from the Share menu on claude.ai (give them access that lets them contribute so they can submit). Then open nominations.</p>
+    <div class="row" style="flex-wrap:wrap"><button class="btn ghost" data-act="saveDraft">Save draft</button><button class="btn" data-act="openNom">Open nominations ▶</button></div></div>`;
+}
+function validNoms(){
+  const e=S.event, rem=new Set(e.removed||[]), out=[];
+  S.noms.forEach(d=>{ Object.entries(d.noms||{}).forEach(([cid,n])=>{
+    const nominee=Number(n.nominee), by=Number(d.by);
+    if(!e.cats.some(c=>c.id===cid) || !(nominee>=0) || !e.people[nominee] || nominee===by || !e.people[by] || !String(n.reason||'').trim()) return;
+    out.push({ key:d.id+'|'+cid, uid:d.id, cid, by, nominee, reason:String(n.reason).trim(), removed:rem.has(d.id+'|'+cid) });
+  }); });
+  return out;
+}
+function nominatePanel(){
+  const e=S.event, list=validNoms(), subm=S.noms.filter(d=>Object.keys(d.noms||{}).length).length, P=e.people.length;
+  const live=list.filter(x=>!x.removed).length;
+  return `<div class="card glow"><div class="row" style="justify-content:space-between"><h3>Nominations are open</h3><span class="pill">${subm}/${P} colleagues in</span></div>
+    <div class="bar"><i style="width:${Math.min(100,Math.round(subm/P*100))}%"></i></div>
+    <p class="sub" style="font-size:.9rem">${Object.keys(S.claims).length} of ${P} have picked their name. Review everything below and remove anything that feels unkind, then open voting.</p>
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="openVote" ${live?'':'disabled'}>${S.confirm==='openVote'?'Tap again to confirm':'Open voting ▶'}</button></div></div>
+  ${e.cats.map(c=>{ const items=list.filter(x=>x.cid===c.id); return `<div class="card"><div class="cat-t gold">${esc(c.title)}</div>${items.length?items.map(x=>`<div class="mod ${x.removed?'rm':''}"><div><b>${esc(e.people[x.nominee])}</b><q>“${esc(x.reason)}”</q><span class="sub" style="font-size:.8rem">from ${esc(e.people[x.by])}</span></div><button class="btn ghost sm" data-act="rmNom" data-k="${esc(x.key)}">${x.removed?'Restore':'Remove'}</button></div>`).join(''):'<p class="sub" style="margin-top:6px">No nominations yet.</p>'}</div>`; }).join('')}`;
+}
+function votingPanel(){
+  const e=S.event, P=e.people.length, v=Object.keys(S.voted).length;
+  return `<div class="card glow"><div class="row" style="justify-content:space-between"><h3>Voting is open</h3><span class="pill">${v}/${P} ballots in</span></div>
+    <div class="bar"><i style="width:${Math.min(100,Math.round(v/P*100))}%"></i></div>
+    <p class="sub" style="font-size:.9rem">Ballots are saved without names. Only totals are used. When you close voting, AI writes a warm two-line citation for each winner.</p>
+    <div class="row" style="margin-top:12px"><button class="btn red" data-act="prepare" ${S.busy==='prepare'?'disabled':''}>${S.busy==='prepare'?esc(S.prog||'Preparing…'):S.confirm==='prepare'?'Tap again to confirm':'Close voting & prepare reveal ✨'}</button></div></div>
+  <div class="card"><h3>Nominees</h3>${e.cats.map(c=>`<p style="margin-top:8px"><b class="gold">${esc(c.title)}</b><br><span class="sub">${((e.nominees||{})[c.id]||[]).map(p=>esc(e.people[p])).join(', ')||'No nominees — skipped'}</span></p>`).join('')}</div>`;
+}
+function revealPanel(){
+  const e=S.event, res=e.results||[], done=e.rv&&e.rv.phase==='done';
+  return `<div class="card glow" style="text-align:center">${trophy('big-trophy')}<h2 class="gold">Showtime</h2>
+    <p class="sub" style="margin:6px 0 14px">${res.length} award${res.length===1?'':'s'} ready. Open the big screen on a projector — tap, Space or → to advance. Guests’ phones follow along live.</p>
+    <button class="btn" data-act="launch">${done?'Replay the big screen':(e.rv&&e.rv.i>=0?'Resume the big screen':'Launch the big screen')} ▶</button></div>
+  ${certList(res, true)}
+  <div class="card"><p class="sub" style="font-size:.9rem">Need to rerun the show? <button class="btn ghost sm" data-act="resetReveal">Restart reveal</button></p></div>`;
+}
+function certList(res, host){
+  if(!res.length) return '';
+  return `<div class="card"><h3 class="gold">Printable certificates</h3><p class="sub" style="font-size:.9rem">Open one, then use your browser’s print (Ctrl/⌘ + P) and choose “Save as PDF”.</p>
+  ${res.map((r,i)=>r.winners.map((w,j)=>`<div class="win-row"><div><div class="cat-n">${esc(r.title)}</div><b>${esc(w.name)}</b></div><a class="btn ghost sm" href="#cert-${i}-${j}">Certificate</a></div>`).join('')).join('')}</div>`;
+}
+
+/* ---------- guest ---------- */
+function guestView(){
+  const e=S.event;
+  if(!e || e.stage==='setup' || e.stage==='none') return `<div class="hero">${trophy('trophy')}<h1 class="gold">Awards night is being set up</h1><p class="sub" style="margin-top:10px">Check back soon — the host is polishing the trophies.</p></div>`;
+  const pid=myPid();
+  if(pid===null || pid===undefined) return claimView();
+  const me=esc(e.people[pid]);
+  const head=`<div class="hero" style="padding-bottom:0">${trophy('trophy')}<h1 class="gold">${esc(e.name)}</h1><p class="sub" style="margin-top:6px">Hi <b style="color:var(--gold-hi)">${me}</b> ✦ ${canSwitch()?'<a href="#" class="link" data-act="unclaim">not you?</a>':''}</p></div>`;
+  if(e.stage==='nominate') return head+nomView();
+  if(e.stage==='voting') return head+voteView();
+  return head+guestReveal();
+}
+function canSwitch(){ return !S.voted[S.uid] && !S.myNom; }
+function claimView(){
+  const e=S.event, taken=new Set(Object.values(S.claims).map(c=>c.pid));
+  return `<div class="hero">${trophy('trophy')}<h1 class="gold">${esc(e.name)}</h1><p class="sub" style="margin-top:8px">Welcome! Tap your own name to begin.</p></div>
+  <div class="names">${e.people.map((n,i)=>`<button class="name-btn" data-act="claim" data-pid="${i}" ${taken.has(i)?'disabled':''}>${esc(n)}${taken.has(i)?' <span class="sub" style="font-size:.8rem">· already joined</span>':''}</button>`).join('')}</div>`;
+}
+function nomView(){
+  const e=S.event, pid=myPid();
+  if(!S.nomDraft){ S.nomDraft={}; const m=S.myNom&&S.myNom.noms||{}; Object.entries(m).forEach(([k,v])=>S.nomDraft[k]={nominee:String(v.nominee),reason:v.reason}); }
+  const others=e.people.map((n,i)=>[n,i]).filter(([n,i])=>i!==pid);
+  const filled=e.cats.filter(c=>{const d=S.nomDraft[c.id]; return d&&d.nominee!==''&&d.nominee!==undefined&&(d.reason||'').trim();}).length;
+  return `<div class="card glow"><h3>Step 1 · Nominate</h3><p class="sub" style="font-size:.92rem;margin-top:4px">Pick a colleague for each award (not yourself) and give one short, kind reason. Skip any you like. You can edit until voting opens.</p></div>
+  ${e.cats.map((c,k)=>{ const d=S.nomDraft[c.id]||{nominee:'',reason:''}; return `<div class="card"><div class="cat-n">Award ${k+1}</div><div class="cat-t gold">${esc(c.title)}</div>
+    <select data-nc="${esc(c.id)}"><option value="">— choose a colleague —</option>${others.map(([n,i])=>`<option value="${i}" ${String(d.nominee)===String(i)?'selected':''}>${esc(n)}</option>`).join('')}</select>
+    <textarea data-nr="${esc(c.id)}" maxlength="140" placeholder="Why? One short reason (max 140 characters)" style="margin-top:8px">${esc(d.reason)}</textarea></div>`; }).join('')}
+  <div class="sticky"><button class="btn block" data-act="saveNom">Save my nominations (${filled}/${e.cats.length})</button></div>`;
+}
+function voteView(){
+  const e=S.event, pid=myPid();
+  if(S.voted[S.uid]) return `<div class="card glow" style="text-align:center"><h2 class="gold">Your ballot is in ✦</h2><p class="sub" style="margin-top:8px">Thank you! Votes are anonymous. Watch for the big reveal.</p></div>`;
+  const cats=e.cats.filter(c=>((e.nominees||{})[c.id]||[]).some(p=>p!==pid));
+  const done=cats.filter(c=>S.voteDraft[c.id]!==undefined).length;
+  if(!cats.length) return `<div class="card"><p class="sub">There’s nothing for you to vote on this time.</p></div>`;
+  return `<div class="card glow"><h3>Step 2 · Vote</h3><p class="sub" style="font-size:.92rem;margin-top:4px">One vote per award. You can’t vote for yourself. Your ballot is saved <b>without your name</b>.</p></div>
+  ${cats.map((c,k)=>`<div class="card"><div class="cat-n">Award ${k+1} of ${cats.length}</div><div class="cat-t gold">${esc(c.title)}</div>
+    ${e.nominees[c.id].filter(p=>p!==pid).map(p=>`<button class="opt ${S.voteDraft[c.id]===p?'sel':''}" data-act="vote" data-c="${esc(c.id)}" data-p="${p}"><span class="dot"></span>${esc(e.people[p])}</button>`).join('')}</div>`).join('')}
+  <div class="sticky"><button class="btn block" data-act="submitBallot" ${done<cats.length||S.busy==='ballot'?'disabled':''}>${done<cats.length?`Vote in every category (${done}/${cats.length})`:'Submit my ballot ✦'}</button></div>`;
+}
+function guestReveal(){
+  const e=S.event, rv=e.rv||{i:-1,phase:'open'}, res=e.results||[];
+  if(rv.phase==='done') return `<div class="card glow" style="text-align:center"><h2 class="gold">And that’s a wrap! 🏆</h2><p class="sub">Congratulations to all tonight’s winners.</p></div>${res.map(r=>`<div class="card"><div class="cat-n">${esc(r.title)}</div><h2 class="gold">${r.winners.map(w=>esc(w.name)).join(' & ')}</h2></div>`).join('')}${certList(res,false)}`;
+  if(rv.i<0) return `<div class="card glow" style="text-align:center"><h2 class="gold">Eyes on the big screen!</h2><p class="sub" style="margin-top:8px">The ceremony is about to begin<span class="dots"><span>.</span><span>.</span><span>.</span></span></p></div>`;
+  const cur=res[rv.i], prev=res.slice(0, rv.phase==='winner'?rv.i+1:rv.i);
+  return `<div class="card glow" style="text-align:center"><div class="cat-n">Now announcing</div><h2 class="gold">${esc(cur?cur.title:'')}</h2>
+    ${rv.phase==='winner'&&cur?`<h1 style="margin-top:10px">${cur.winners.map(w=>esc(w.name)).join(' & ')}</h1>`:`<p class="sub" style="margin-top:8px">Drumroll<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>`}</div>
+  ${prev.length&&!(rv.phase==='winner'&&prev.length===1)?`<div class="card"><h3>So far tonight</h3>${prev.filter((r,i)=>!(rv.phase==='winner'&&i===rv.i)).map(r=>`<div class="win-row"><span class="sub">${esc(r.title)}</span><b>${r.winners.map(w=>esc(w.name)).join(' & ')}</b></div>`).join('')}</div>`:''}`;
+}
+
+/* ---------- reveal (big screen) ---------- */
+function revealView(){
+  const e=S.event, res=e.results||[], rv=e.rv||{i:-1,phase:'open'}, cur=res[rv.i];
+  let body='', hot=rv.phase==='drum';
+  const ctl=`<div class="rv-ctl"><button class="btn ghost sm" data-act="sound">${S.sound?'🔊':'🔇'}</button><button class="btn ghost sm" data-act="exitScreen">Exit</button></div>`;
+  if(rv.i<0) body=`${trophy('big-trophy')}<div class="rv-event">${esc(e.name)}</div><div class="rv-cat gold">And the winners are…</div><button class="btn rv-btn" data-act="advance">Begin the ceremony ▶</button>`;
+  else if(rv.phase==='done') body=`${trophy('big-trophy')}<div class="rv-cat gold" style="font-size:clamp(2.2rem,5vw,5rem)">Congratulations, everyone!</div><div class="finale">${res.map(r=>`<div><small>${esc(r.title)}</small><b>${r.winners.map(w=>esc(w.name)).join(' & ')}</b></div>`).join('')}</div>`;
+  else if(rv.phase==='intro') body=`<div class="rv-event">Award ${rv.i+1} of ${res.length}</div><div class="rv-cat gold">${esc(cur.title)}</div><button class="btn rv-btn" data-act="advance">🥁 Drumroll please</button>`;
+  else if(rv.phase==='drum') body=`<div class="rv-event">Award ${rv.i+1} of ${res.length}</div><div class="rv-cat gold">${esc(cur.title)}</div><div class="ticker" id="ticker">…</div>`;
+  else { const W=cur.winners, n=W.length;
+    body=`<div class="rv-event">${esc(cur.title)}</div>
+    <div class="rv-win gold ${n>3?'many':n>1?'multi':''}">${n>1?'<div class="rv-event" style="font-size:clamp(1.2rem,2.4vw,2.4rem);-webkit-text-fill-color:var(--crimson);color:#ff6b83">Co-winners!</div>':''}${W.map(w=>esc(w.name)).join(n>1?' &amp; ':'')}</div>
+    <div class="rv-votes">${cur.votes} vote${cur.votes===1?'':'s'}${cur.total?` of ${cur.total}`:''}</div>
+    ${W.slice(0,2).map(w=>w.reason?`<div class="rv-reason">“${esc(w.reason)}”</div>`:'').join('')}
+    ${W.map(w=>w.citation?`<div class="rv-cite ${n>1?'small':''}">${esc(w.citation)}</div>`:'').join('')}`; }
+  const hint = rv.phase==='done' ? 'That’s a wrap · Exit to get certificates' : rv.i<0||rv.phase==='intro' ? 'Click · Space · → to continue' : rv.phase==='winner' ? 'Click · Space · → for the next award' : '';
+  return `<div class="reveal ${hot?'hot':''}" data-act="advance"><div class="beam l"></div><div class="beam r"></div><div class="floor"></div>${ctl}<div class="rv">${body}</div><div class="rv-hint">${hint}</div></div>`;
+}
+let TK=null;
+function afterRender(){
+  const t=document.getElementById('ticker');
+  if(t && !TK){ const e=S.event, c=(e.results||[])[e.rv.i]; const pool=((e.nominees||{})[c.catId]||[]).map(p=>e.people[p]); let k=0, d=70;
+    const step=()=>{ const el=document.getElementById('ticker'); if(!el){ TK=null; return; } el.textContent=pool[k++%pool.length]||'…'; d=Math.min(420,d*1.045); TK=setTimeout(step,d); }; step(); }
+  else if(!t && TK){ clearTimeout(TK); TK=null; }
+}
+
+/* ---------- certificate ---------- */
+function certView(i,j){
+  const e=S.event, r=e&&e.results&&e.results[i], w=r&&r.winners[j];
+  const allowed = S.owner || (e && e.rv && e.rv.phase==='done');
+  if(!w || !allowed) return `<div class="cert-page"><div class="card"><h2 class="gold">Certificate not available yet</h2><p class="sub" style="margin:8px 0 14px">Certificates unlock after the big reveal.</p><a class="btn ghost" href="#home">← Back</a></div></div>`;
+  const dt=new Date(e.date||Date.now()).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+  const corner='<span class="corner" style="%s">✦</span>';
+  return `<div class="cert-page"><div class="noprint-bar"><a class="btn ghost sm" href="#home">← Back</a>
+    <div class="row"><span class="sub" style="font-size:.9rem">Press Ctrl/⌘ + P → “Save as PDF” (landscape)</span><button class="btn sm" data-act="print">Print / Save PDF</button></div></div>
+  <div class="cert"><div class="b1"></div><div class="b2"></div>
+    ${['top:6cqw;left:6cqw','top:6cqw;right:6cqw','bottom:6cqw;left:6cqw','bottom:6cqw;right:6cqw'].map(s=>corner.replace('%s',s)).join('')}
+    <div class="in"><div class="ev">${esc(e.name)}</div>
+      <div class="ttl">Certificate of <em>Awesomeness</em></div>
+      <div class="pres">proudly presented to</div>
+      <div class="nm ${w.name.length>18?'long':''}">${esc(w.name)}</div>
+      <div class="pres">for being</div>
+      <div class="aw">${esc(r.title)}</div>
+      <div class="ct">${esc(w.citation||'')}</div>
+      <div class="ft"><div>${esc(dt)}</div>
+        <svg class="seal" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="url(#gg)"/><circle cx="50" cy="50" r="38" fill="none" stroke="#8f0c22" stroke-width="2"/><path d="M50 22l7 18 19 1-15 12 5 19-16-11-16 11 5-19-15-12 19-1z" fill="#8f0c22"/></svg>
+        <div>With love, your team</div></div></div></div></div>`;
+}
+
+/* ====================== actions ====================== */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if(!t) return;
+  if(t.tagName==='A') e.preventDefault();
+  if(t.classList.contains('reveal') && e.target.closest('button,a') && e.target.closest('button,a')!==t) { if(!e.target.closest('[data-act]') || e.target.closest('[data-act]')===t) return; }
+  act(t.dataset.act, t, e);
+});
+document.addEventListener('input', e => {
+  const t=e.target, d=S.draft;
+  if(t.dataset.f==='name' && d) d.name=t.value;
+  else if(t.dataset.f==='people' && d){ d.peopleText=t.value; const pc=document.getElementById('pc'); if(pc) pc.textContent=parsePeople(t.value).length+' people'; }
+  else if(t.dataset.f==='aidesc') S.aiDesc=t.value;
+  else if(t.dataset.ci!==undefined && d) d.cats[+t.dataset.ci]=t.value;
+  else if(t.dataset.nr!==undefined){ (S.nomDraft[t.dataset.nr] = S.nomDraft[t.dataset.nr]||{nominee:'',reason:''}).reason=t.value; }
+});
+document.addEventListener('change', e => {
+  const t=e.target;
+  if(t.dataset.nc!==undefined){ (S.nomDraft[t.dataset.nc] = S.nomDraft[t.dataset.nc]||{nominee:'',reason:''}).nominee=t.value; }
+});
+document.addEventListener('keydown', e => {
+  if(S.screen && S.owner && stage()==='reveal' && (e.key===' '||e.key==='ArrowRight'||e.key==='Enter')){ e.preventDefault(); advance(); }
+  else if(e.key==='Escape' && S.screen){ exitScreen(); }
+});
+function twoStep(name){ if(S.confirm===name){ S.confirm=''; return true; } S.confirm=name; render(true); clearTimeout(twoStep.t); twoStep.t=setTimeout(()=>{ if(S.confirm===name){ S.confirm=''; render(true); } },4000); return false; }
+
+async function act(a, t){
+  const d=S.draft;
+  switch(a){
+  case 'toggleView': S.guestView=!S.guestView; render(true); break;
+  case 'signin': await doAuth('in'); break;
+  case 'signup': await doAuth('up'); break;
+  case 'copylink': try{ await navigator.clipboard.writeText(guestLink()); say('Guest link copied'); }catch(e){ say('Select the link and copy it'); } break;
+  case 'claim': { const pid=+t.dataset.pid; const { error } = await sb.from('claims').insert({event_id:S.event.id,pid}); if(error) say(error.code==='23505'?'Someone just took that name.':'Could not save your name.'); await refresh(); break; }
+  case 'unclaim': if(canSwitch()){ await sb.from('claims').delete().eq('event_id',S.event.id).eq('user_id',S.uid); delete S.claims[S.uid]; S.nomDraft=null; render(true); } break;
+  case 'rmcat': d.cats.splice(+t.dataset.i,1); render(true); break;
+  case 'addcat': { const el=document.getElementById('newcat'), v=(el.value||'').trim(); if(!v) break; if(d.cats.length>=8){ say('Maximum 8 categories.'); break; } d.cats.push(v); render(true); break; }
+  case 'addchip': if(d.cats.length>=8){ say('Maximum 8 categories.'); break; } d.cats.push(t.dataset.t); S.aiSug=S.aiSug.filter(x=>x!==t.dataset.t); render(true); break;
+  case 'suggest': await suggest(); break;
+  case 'saveDraft': await saveSetup(false); break;
+  case 'openNom': await saveSetup(true); break;
+  case 'openVote': if(twoStep('openVote')) openVoting(); break;
+  case 'rmNom': { const rem=new Set(S.event.removed||[]); rem.has(t.dataset.k)?rem.delete(t.dataset.k):rem.add(t.dataset.k); await saveEvent({removed:[...rem]}); break; }
+  case 'saveNom': await saveNoms(); break;
+  case 'vote': S.voteDraft[t.dataset.c]=+t.dataset.p; render(true); break;
+  case 'submitBallot': await submitBallot(); break;
+  case 'prepare': if(twoStep('prepare')) prepare(); break;
+  case 'launch': S.screen=true; render(true); break;
+  case 'exitScreen': S.screen=false; stopRoll(); render(true); break;
+  case 'advance': advance(); break;
+  case 'sound': S.sound=!S.sound; if(!S.sound) stopRoll(); render(true); break;
+  case 'resetReveal': saveEvent({rv:{i:-1,phase:'open'}}); break;
+  case 'print': try{ window.print(); }catch(e){} say('If nothing opened, press Ctrl/⌘ + P'); break;
+  }
+}
+
+async function suggest(){
+  const d=ensureDraft(); const desc=(S.aiDesc||'').trim();
+  if(!desc){ say('Describe your team in a line first.'); return; }
+  if(!S.sample){ say('AI suggestions aren’t available here.'); return; }
+  S.busy='suggest'; render(true);
+  try{
+    const v=await S.sample.json(`You are helping plan a friendly year-end team awards night. Team description: "${desc.slice(0,200)}".\nSuggest 5 NEW award categories made specifically for this team. Funny, warm and kind; each at most 7 words, phrased like "Most likely to …" or "Best …". Never mean, and never about appearance, health, age or anything personal. Do not repeat these existing ones: ${d.cats.join('; ')}.\nReturn ONLY a JSON array of 5 strings.`, {cache:false});
+    const arr=(Array.isArray(v)?v:(v&&Object.values(v).find(Array.isArray))||[]).map(x=>String(x).trim()).filter(Boolean).slice(0,6);
+    S.aiSug=arr; if(!arr.length) say('No ideas came back — try rewording.');
+  }catch(e){ say(e&&e.code==='not_granted'?'AI access was declined.':'AI is busy — try again in a moment.'); }
+  S.busy=''; render(true);
+}
+async function saveSetup(open){
+  const d=ensureDraft(), cats=d.cats.map(c=>c.trim()).filter(Boolean), people=parsePeople(d.peopleText), name=(d.name||'').trim();
+  if(open){
+    const uniq=new Set(cats.map(c=>c.toLowerCase()));
+    if(!name) return say('Give your event a name.');
+    if(cats.length<5||cats.length>8) return say('Choose 5 to 8 categories.');
+    if(uniq.size!==cats.length) return say('Two categories are identical.');
+    if(people.length<3) return say('Add at least 3 team members.');
+  }
+  await saveEvent({ name:name||`Year-End Awards ${YEAR}`, cats:cats.map((t,i)=>({id:'c'+i,title:t})), people, stage:open?'nominate':'setup', removed:[], nominees:{}, rv:{i:-1,phase:'open'} });
+  if(open) S.draft=null; say(open?'Nominations are open!':'Draft saved');
+}
+async function saveNoms(){
+  const e=S.event, pid=myPid(), noms={};
+  for(const c of e.cats){ const d=S.nomDraft[c.id]; if(!d||d.nominee===''||d.nominee===undefined) continue;
+    const reason=(d.reason||'').trim(); if(!reason) return say(`Add a reason for “${c.title}”.`);
+    if(Number(d.nominee)===pid) return say('You can’t nominate yourself.');
+    noms[c.id]={nominee:Number(d.nominee),reason:reason.slice(0,140)}; }
+  const { error } = await sb.from('nominations').upsert({event_id:e.id,user_id:S.uid,by_pid:pid,noms});
+  if(error){ say('Could not save — try again.'); return; } S.myNom={by:pid,noms}; say('Nominations saved ✦');
+}
+async function openVoting(){
+  const e=S.event, list=validNoms().filter(x=>!x.removed), nominees={};
+  e.cats.forEach(c=>{ const s=[...new Set(list.filter(x=>x.cid===c.id).map(x=>x.nominee))]; if(s.length) nominees[c.id]=s; });
+  await saveEvent({stage:'voting', nominees}); say('Voting is open!');
+}
+async function submitBallot(){
+  const e=S.event, pid=myPid(), votes={}; S.busy='ballot'; render(true);
+  e.cats.forEach(c=>{ const v=S.voteDraft[c.id]; if(v!==undefined && v!==pid) votes[c.id]=v; });
+  const { error } = await sb.rpc('submit_ballot',{p_event:e.id,p_votes:votes});
+  if(error){ say(/duplicate|voted_pkey/.test(error.message)?'You already voted.':'Could not submit — try again.'); }
+  else { S.voted[S.uid]={}; say('Ballot submitted — thank you!'); }
+  S.busy=''; render(true);
+}
+const FALLBACK=['Today’s trophy goes to someone who made our days brighter.\nThank you for being exactly who you are.','A round of applause for a legend in the making.\nThe whole team is better with you in it.'];
+async function citation(title, name, reasons){
+  if(S.sample){ try{
+    const r=await S.sample(`Write a warm, funny citation for a team awards night.\nAward: "${title}"\nWinner: ${name}\nWhy colleagues nominated them (anonymous): ${reasons.map(x=>'"'+x+'"').join('; ')||'(none given)'}\n\nRules: exactly TWO lines, separated by a single line break, each under 110 characters. Affectionate and playful, celebrating them using the colleagues' reasons. Absolutely never mean, sarcastic at their expense, or about appearance, personal life, health or age. Use their first name at most once. Output only the two lines, no quotes, no labels.`, {cache:false});
+    const lines=String(r.text||'').split(/\n+/).map(s=>s.replace(/^["“”\s]+|["“”\s]+$/g,'')).filter(Boolean).slice(0,2);
+    if(lines.length===2) return lines.join('\n');
+    if(lines.length===1) return lines[0];
+  }catch(err){ console.warn(err); } }
+  return FALLBACK[name.length%2];
+}
+async function prepare(){
+  const e=S.event; S.busy='prepare'; S.prog='Counting votes…'; render(true);
+  const list=validNoms().filter(x=>!x.removed), res=[];
+  e.cats.forEach(c=>{
+    const nominees=(e.nominees||{})[c.id]||[]; if(!nominees.length) return;
+    const tally={}; nominees.forEach(p=>tally[p]=0); let total=0;
+    S.ballots.forEach(b=>{ const v=b.votes&&b.votes[c.id]; if(v!==undefined && tally[v]!==undefined){ tally[v]++; total++; } });
+    if(!total) return;
+    const max=Math.max(...Object.values(tally));
+    res.push({catId:c.id,title:c.title,votes:max,total,winners:nominees.filter(p=>tally[p]===max).map(p=>{
+      const rs=list.filter(x=>x.cid===c.id&&x.nominee===p).map(x=>x.reason);
+      return {pid:p,name:e.people[p],reason:rs.slice().sort((a,b)=>b.length-a.length)[0]||'',reasons:rs.slice(0,6),citation:''}; })});
+  });
+  if(!res.length){ S.busy=''; S.prog=''; say('No votes yet — nothing to reveal.'); return; }
+  let n=0; const all=res.flatMap(r=>r.winners.map(w=>[r,w]));
+  S.prog=`Writing citations (0/${all.length})…`; render(true);
+  await Promise.all(all.map(async([r,w])=>{ w.citation=await citation(r.title,w.name,w.reasons); n++; S.prog=`Writing citations (${n}/${all.length})…`; const b=document.querySelector('[data-act=prepare]'); if(b) b.textContent=S.prog; }));
+  res.forEach(r=>r.winners.forEach(w=>delete w.reasons));
+  S.busy=''; S.prog='';
+  await saveEvent({results:res,stage:'reveal',rv:{i:-1,phase:'open'},date:new Date().toISOString()});
+  say('Reveal ready!');
+}
+let DRUM=null;
+function setRv(rv){ return saveEvent({rv}); }
+function advance(){
+  if(!S.owner||!S.screen) return; const e=S.event, res=e.results||[], rv=e.rv||{i:-1,phase:'open'};
+  if(rv.phase==='done') return;
+  if(rv.i<0){ ac(); setRv({i:0,phase:'intro'}); }
+  else if(rv.phase==='intro'){ ac(); setRv({i:rv.i,phase:'drum'}); drumroll(4.8); clearTimeout(DRUM); DRUM=setTimeout(finishDrum,4900); }
+  else if(rv.phase==='drum'){ finishDrum(); }
+  else if(rv.phase==='winner'){ if(rv.i+1>=res.length){ setRv({i:res.length,phase:'done'}); confetti(7000); fanfare(); } else setRv({i:rv.i+1,phase:'intro'}); }
+}
+function finishDrum(){ clearTimeout(DRUM); stopRoll(); const rv=S.event.rv; if(!rv||rv.phase!=='drum') return; setRv({i:rv.i,phase:'winner'}); confetti(); fanfare(); }
+
+init();
+</script>
+</body>
+</html>
