@@ -45,8 +45,8 @@ async function refresh(first) {
   S.ev = evs && evs[0] || null;
   if (S.ev) {
     const id = S.ev.id;
-    const [p, n, g] = await Promise.all([sb.from('a2_people').select('id,name,aliases').eq('event_id', id).order('name'), sb.from('a2_nominations').select('*').eq('event_id', id), sb.from('a2_gratitude').select('*').eq('event_id', id).order('created_at')]);
-    S.people = p.data || []; S.noms = n.data || []; S.gr = g.data || [];
+    const [p, n, g, c] = await Promise.all([sb.from('a2_people').select('id,name,aliases').eq('event_id', id).order('name'), sb.from('a2_nominations').select('*').eq('event_id', id), sb.from('a2_gratitude').select('*').eq('event_id', id).order('created_at'), sb.from('a2_claims').select('person_id').eq('event_id', id)]);
+    S.people = p.data || []; S.noms = n.data || []; S.gr = g.data || []; S.joined = new Set((c.data || []).map(x => x.person_id));
   }
   if (first || S.redraw) { S.redraw = false; draw(); }
   else if (S.ev && (S.tab === 'results' || S.tab === 'gratitude')) draw(true);
@@ -152,7 +152,7 @@ function tPeople(el) {
     <div class="row" style="margin-top:14px;justify-content:space-between"><span class="hint" id="pc">${pre.length} new ${pre.length === 1 ? 'person' : 'people'} ready${pre.length ? '' : ''}</span>
     <button class="btn solid" id="padd" ${pre.length ? '' : 'disabled'}>Add to list</button></div></div>
   <div class="box"><div class="row" style="justify-content:space-between"><div class="lbl">Current list · ${S.people.length}</div>${S.people.length ? `<button class="btn sm na danger" id="pclear">Clear all</button>` : ''}</div>
-    ${S.people.length ? `<table style="margin-top:10px"><tr><th>Name</th><th>Nicknames</th><th></th></tr>${S.people.map(p => `<tr><td>${esc(p.name)}</td><td class="mut">${esc((p.aliases || []).join(', '))}</td><td style="text-align:right"><button class="btn sm na danger" data-del="${p.id}">✕</button></td></tr>`).join('')}</table>` : `<p class="mut" style="margin-top:10px">No one yet.</p>`}
+    ${S.people.length ? `<table style="margin-top:10px"><tr><th>Name</th><th>Nicknames</th><th>Joined</th><th></th></tr>${S.people.map(p => `<tr><td>${esc(p.name)}</td><td class="mut">${esc((p.aliases || []).join(', '))}</td><td>${S.joined && S.joined.has(p.id) ? `<span class="amber">✓</span> <a href="#" data-rel="${p.id}" class="hint" style="color:var(--mut)">release</a>` : '<span class="mut">—</span>'}</td><td style="text-align:right"><button class="btn sm na danger" data-del="${p.id}">✕</button></td></tr>`).join('')}</table><p class="hint" style="margin-top:10px">Each person can join from one device only. “Release” frees a name if someone genuinely needs to switch device.</p>` : `<p class="mut" style="margin-top:10px">No one yet.</p>`}
     ${S.ev.status !== 'draft' && S.people.length ? `<p class="hint" style="margin-top:12px">Removing a person also removes nominations and notes that involve them.</p>` : ''}</div>`;
   const upd = () => { S.pdraft = $('#pt').value; const n = parsePeople(S.pdraft).length; $('#pc').textContent = `${n} new ${n === 1 ? 'person' : 'people'} ready`; $('#padd').disabled = !n; };
   $('#pt').oninput = upd;
@@ -163,6 +163,7 @@ function tPeople(el) {
     S.pdraft = ''; await refresh(); tPeople(el); toast(`${rows.length} added`);
   };
   $$('[data-del]', el).forEach(b => b.onclick = async () => { const p = S.people.find(x => x.id == b.dataset.del); if (!confirm(`Remove ${p.name}?`)) return; const { error } = await sb.from('a2_people').delete().eq('id', p.id); if (error) return toast(error.message, true); await refresh(); tPeople(el); });
+  $$('[data-rel]', el).forEach(a => a.onclick = async e => { e.preventDefault(); const p = S.people.find(x => x.id == a.dataset.rel); if (!confirm(`Release ${p.name}? They’ll be able to join again from another device (their old device can no longer submit).`)) return; const { error } = await sb.from('a2_claims').delete().eq('event_id', S.ev.id).eq('person_id', p.id); if (error) return toast(error.message, true); await refresh(); tPeople(el); });
   if ($('#pclear')) $('#pclear').onclick = async () => { if (!confirm('Remove everyone? This also deletes all nominations and gratitude notes.')) return; const { error } = await sb.from('a2_people').delete().eq('event_id', S.ev.id); if (error) return toast(error.message, true); await refresh(); tPeople(el); };
 }
 
